@@ -1,0 +1,246 @@
+import SwiftUI
+
+struct ScoreboardView: View {
+    @EnvironmentObject var multipeerService: MultipeerService
+    @EnvironmentObject var watchConnector: WatchConnector
+    @StateObject private var viewModel: MatchViewModel
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var showEndConfirm = false
+
+    init(initialState: MatchState) {
+        _viewModel = StateObject(wrappedValue: MatchViewModel(state: initialState))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Match info header
+            HStack {
+                Text(viewModel.state.matchType.rawValue)
+                Spacer()
+                Text(viewModel.state.matchFormat.rawValue)
+                Spacer()
+                Text(viewModel.state.matchDurationFormatted)
+                    .monospacedDigit()
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal)
+            .padding(.top, 8)
+
+            // Sets score
+            setsScoreView
+                .padding(.vertical, 12)
+
+            Divider()
+
+            // Current game score
+            currentGameView
+                .padding(.vertical, 20)
+
+            Divider()
+
+            // Score buttons
+            scoreButtons
+                .padding(.vertical, 24)
+
+            Spacer()
+
+            // End match button
+            if viewModel.state.isMatchOver {
+                matchOverView
+            }
+        }
+        .navigationTitle("Scoreboard")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("End") {
+                    showEndConfirm = true
+                }
+                .foregroundStyle(.red)
+            }
+        }
+        .alert("End Match?", isPresented: $showEndConfirm) {
+            Button("Cancel", role: .cancel) { }
+            Button("End Match", role: .destructive) {
+                endMatch()
+            }
+        }
+        .onAppear {
+            viewModel.multipeerService = multipeerService
+            viewModel.watchConnector = watchConnector
+        }
+        .onChange(of: multipeerService.receivedData) { _, data in
+            if let data, let state = MatchState.fromData(data) {
+                viewModel.state = state
+            }
+        }
+    }
+
+    // MARK: - Sets Score
+
+    private var setsScoreView: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 0) {
+                // Player names column
+                VStack(alignment: .leading, spacing: 4) {
+                    playerNameRow(viewModel.state.player1, isServing: viewModel.state.servingPlayer == 1)
+                    playerNameRow(viewModel.state.player2, isServing: viewModel.state.servingPlayer == 2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                // Sets columns
+                ForEach(0..<viewModel.state.gamesPlayer1.count, id: \.self) { setIdx in
+                    VStack(spacing: 4) {
+                        Text("\(viewModel.state.gamesPlayer1[setIdx])")
+                            .fontWeight(setIdx == viewModel.state.currentSet ? .bold : .regular)
+                        Text("\(viewModel.state.gamesPlayer2[setIdx])")
+                            .fontWeight(setIdx == viewModel.state.currentSet ? .bold : .regular)
+                    }
+                    .frame(width: 32)
+                    .font(.title3.monospacedDigit())
+                }
+            }
+            .padding(.horizontal)
+        }
+    }
+
+    private func playerNameRow(_ player: PlayerInfo, isServing: Bool) -> some View {
+        HStack(spacing: 6) {
+            if isServing {
+                Image(systemName: "tennisball.fill")
+                    .font(.caption)
+                    .foregroundStyle(.yellow)
+            }
+            Text(player.displayName)
+                .font(.headline)
+                .lineLimit(1)
+        }
+        .frame(height: 28)
+    }
+
+    // MARK: - Current Game
+
+    private var currentGameView: some View {
+        VStack(spacing: 8) {
+            if viewModel.state.isDeuce {
+                Text("DEUCE")
+                    .font(.title.bold())
+                    .foregroundStyle(.orange)
+            } else if viewModel.state.isTiebreak {
+                Text("TIEBREAK")
+                    .font(.caption.bold())
+                    .foregroundStyle(.red)
+            }
+
+            HStack(spacing: 40) {
+                VStack(spacing: 4) {
+                    Text(viewModel.state.player1.name)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text(viewModel.state.player1PointDisplay)
+                        .font(.system(size: 56, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                }
+
+                Text(":")
+                    .font(.system(size: 40, weight: .light))
+                    .foregroundStyle(.secondary)
+
+                VStack(spacing: 4) {
+                    Text(viewModel.state.player2.name)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text(viewModel.state.player2PointDisplay)
+                        .font(.system(size: 56, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                }
+            }
+        }
+    }
+
+    // MARK: - Score Buttons
+
+    private var scoreButtons: some View {
+        HStack(spacing: 24) {
+            Button {
+                viewModel.scorePoint(for: 1)
+            } label: {
+                VStack(spacing: 8) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 48))
+                    Text(viewModel.state.player1.name)
+                        .font(.caption)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(.green.opacity(0.15))
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+            }
+            .disabled(viewModel.state.isMatchOver)
+
+            Button {
+                viewModel.scorePoint(for: 2)
+            } label: {
+                VStack(spacing: 8) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 48))
+                    Text(viewModel.state.player2.name)
+                        .font(.caption)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(.blue.opacity(0.15))
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+            }
+            .disabled(viewModel.state.isMatchOver)
+        }
+        .padding(.horizontal)
+        .foregroundStyle(.primary)
+    }
+
+    // MARK: - Match Over
+
+    private var matchOverView: some View {
+        VStack(spacing: 16) {
+            let winnerName = viewModel.state.winner == 1
+                ? viewModel.state.player1.displayName
+                : viewModel.state.player2.displayName
+
+            Text("\(winnerName) Wins!")
+                .font(.title.bold())
+                .foregroundStyle(.green)
+
+            Text(TennisScoring.scoreSummary(for: viewModel.state))
+                .font(.title3)
+
+            Button {
+                endMatch()
+            } label: {
+                Text("Save & Exit")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(.green.gradient)
+                    .foregroundStyle(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+            .padding(.horizontal)
+        }
+        .padding(.bottom, 24)
+    }
+
+    private func endMatch() {
+        var finalState = viewModel.state
+        if finalState.endTime == nil {
+            finalState.endTime = Date()
+        }
+        let match = Match(from: finalState)
+        modelContext.insert(match)
+        multipeerService.disconnect()
+        watchConnector.sendCommand(AppConstants.WatchMessage.endMatchCommand)
+        dismiss()
+    }
+}

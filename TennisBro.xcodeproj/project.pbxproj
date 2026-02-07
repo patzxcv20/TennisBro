@@ -1,0 +1,566 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		/* iOS App Files */
+		A100000001 /* TennisBroApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000001; };
+		A100000002 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000002; };
+		A100000003 /* MatchSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000003; };
+		A100000004 /* NearbyPlayersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000004; };
+		A100000005 /* MatchConfirmView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000005; };
+		A100000006 /* ScoreboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000006; };
+		A100000007 /* RallyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000007; };
+		A100000008 /* MatchHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000008; };
+		A100000009 /* MatchDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000009; };
+		A100000010 /* MatchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000010; };
+		A100000011 /* NearbyViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000011; };
+		A100000012 /* RallyViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000012; };
+		A100000013 /* MultipeerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000013; };
+		A100000014 /* WatchConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000014; };
+		A100000015 /* HealthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000015; };
+		A100000016 /* Match.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000016; };
+		A100000017 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000017; };
+		A100000018 /* TennisScoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000018; };
+		A100000019 /* RallySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000019; };
+		/* Shared files in iOS target */
+		A100000020 /* ScoreEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000020; };
+		A100000021 /* MatchState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000021; };
+		A100000022 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000022; };
+
+		/* watchOS App Files */
+		A200000001 /* TennisBroWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000001; };
+		A200000002 /* WatchScoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000002; };
+		A200000003 /* WatchFitnessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000003; };
+		A200000004 /* WatchRallyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000004; };
+		A200000005 /* WatchMatchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000005; };
+		A200000006 /* WatchConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000006; };
+		A200000007 /* WorkoutService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000007; };
+		/* Shared files in watchOS target */
+		A200000020 /* ScoreEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000020; };
+		A200000021 /* MatchState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000021; };
+		A200000022 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000022; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		/* iOS App */
+		C100000000 /* TennisBro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TennisBro.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B100000001 /* TennisBroApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TennisBroApp.swift; sourceTree = "<group>"; };
+		B100000002 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		B100000003 /* MatchSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchSetupView.swift; sourceTree = "<group>"; };
+		B100000004 /* NearbyPlayersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyPlayersView.swift; sourceTree = "<group>"; };
+		B100000005 /* MatchConfirmView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchConfirmView.swift; sourceTree = "<group>"; };
+		B100000006 /* ScoreboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreboardView.swift; sourceTree = "<group>"; };
+		B100000007 /* RallyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RallyView.swift; sourceTree = "<group>"; };
+		B100000008 /* MatchHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchHistoryView.swift; sourceTree = "<group>"; };
+		B100000009 /* MatchDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchDetailView.swift; sourceTree = "<group>"; };
+		B100000010 /* MatchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchViewModel.swift; sourceTree = "<group>"; };
+		B100000011 /* NearbyViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyViewModel.swift; sourceTree = "<group>"; };
+		B100000012 /* RallyViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RallyViewModel.swift; sourceTree = "<group>"; };
+		B100000013 /* MultipeerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipeerService.swift; sourceTree = "<group>"; };
+		B100000014 /* WatchConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnector.swift; sourceTree = "<group>"; };
+		B100000015 /* HealthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthService.swift; sourceTree = "<group>"; };
+		B100000016 /* Match.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Match.swift; sourceTree = "<group>"; };
+		B100000017 /* Player.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
+		B100000018 /* TennisScoring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TennisScoring.swift; sourceTree = "<group>"; };
+		B100000019 /* RallySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RallySession.swift; sourceTree = "<group>"; };
+		/* Shared */
+		B100000020 /* ScoreEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreEngine.swift; sourceTree = "<group>"; };
+		B100000021 /* MatchState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchState.swift; sourceTree = "<group>"; };
+		B100000022 /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
+		/* watchOS App */
+		C200000000 /* TennisBroWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "TennisBroWatch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B200000001 /* TennisBroWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TennisBroWatchApp.swift; sourceTree = "<group>"; };
+		B200000002 /* WatchScoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchScoreView.swift; sourceTree = "<group>"; };
+		B200000003 /* WatchFitnessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchFitnessView.swift; sourceTree = "<group>"; };
+		B200000004 /* WatchRallyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRallyView.swift; sourceTree = "<group>"; };
+		B200000005 /* WatchMatchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchMatchViewModel.swift; sourceTree = "<group>"; };
+		B200000006 /* WatchConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnector.swift; sourceTree = "<group>"; };
+		B200000007 /* WorkoutService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutService.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E100000001 /* Frameworks (iOS) */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E200000001 /* Frameworks (watchOS) */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D000000000 /* Root */ = {
+			isa = PBXGroup;
+			children = (
+				D100000000 /* TennisBro */,
+				D200000000 /* TennisBroWatch */,
+				D300000000 /* Shared */,
+				D900000000 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D900000000 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C100000000 /* TennisBro.app */,
+				C200000000 /* TennisBroWatch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D100000000 /* TennisBro */ = {
+			isa = PBXGroup;
+			children = (
+				B100000001 /* TennisBroApp.swift */,
+				D100000001 /* Models */,
+				D100000002 /* Views */,
+				D100000003 /* ViewModels */,
+				D100000004 /* Services */,
+			);
+			path = TennisBro;
+			sourceTree = "<group>";
+		};
+		D100000001 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B100000016 /* Match.swift */,
+				B100000017 /* Player.swift */,
+				B100000018 /* TennisScoring.swift */,
+				B100000019 /* RallySession.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		D100000002 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B100000002 /* HomeView.swift */,
+				B100000003 /* MatchSetupView.swift */,
+				B100000004 /* NearbyPlayersView.swift */,
+				B100000005 /* MatchConfirmView.swift */,
+				B100000006 /* ScoreboardView.swift */,
+				B100000007 /* RallyView.swift */,
+				B100000008 /* MatchHistoryView.swift */,
+				B100000009 /* MatchDetailView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		D100000003 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B100000010 /* MatchViewModel.swift */,
+				B100000011 /* NearbyViewModel.swift */,
+				B100000012 /* RallyViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		D100000004 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B100000013 /* MultipeerService.swift */,
+				B100000014 /* WatchConnector.swift */,
+				B100000015 /* HealthService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		D200000000 /* TennisBroWatch */ = {
+			isa = PBXGroup;
+			children = (
+				B200000001 /* TennisBroWatchApp.swift */,
+				D200000001 /* Views */,
+				D200000002 /* ViewModels */,
+				D200000003 /* Services */,
+			);
+			path = TennisBroWatch;
+			sourceTree = "<group>";
+		};
+		D200000001 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B200000002 /* WatchScoreView.swift */,
+				B200000003 /* WatchFitnessView.swift */,
+				B200000004 /* WatchRallyView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		D200000002 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B200000005 /* WatchMatchViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		D200000003 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B200000006 /* WatchConnector.swift */,
+				B200000007 /* WorkoutService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		D300000000 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				B100000020 /* ScoreEngine.swift */,
+				B100000021 /* MatchState.swift */,
+				B100000022 /* Constants.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T100000000 /* TennisBro */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F100000000;
+			buildPhases = (
+				S100000000 /* Sources */,
+				E100000001 /* Frameworks (iOS) */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TennisBro;
+			productName = TennisBro;
+			productReference = C100000000 /* TennisBro.app */;
+			productType = "com.apple.product-type.application";
+		};
+		T200000000 /* TennisBroWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F200000000;
+			buildPhases = (
+				S200000000 /* Sources */,
+				E200000001 /* Frameworks (watchOS) */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "TennisBroWatch";
+			productName = "TennisBroWatch";
+			productReference = C200000000 /* TennisBroWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		P000000000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					T100000000 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					T200000000 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = F000000000;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = D000000000;
+			productRefGroup = D900000000 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				T100000000 /* TennisBro */,
+				T200000000 /* TennisBroWatch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		S100000000 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A100000001 /* TennisBroApp.swift in Sources */,
+				A100000002 /* HomeView.swift in Sources */,
+				A100000003 /* MatchSetupView.swift in Sources */,
+				A100000004 /* NearbyPlayersView.swift in Sources */,
+				A100000005 /* MatchConfirmView.swift in Sources */,
+				A100000006 /* ScoreboardView.swift in Sources */,
+				A100000007 /* RallyView.swift in Sources */,
+				A100000008 /* MatchHistoryView.swift in Sources */,
+				A100000009 /* MatchDetailView.swift in Sources */,
+				A100000010 /* MatchViewModel.swift in Sources */,
+				A100000011 /* NearbyViewModel.swift in Sources */,
+				A100000012 /* RallyViewModel.swift in Sources */,
+				A100000013 /* MultipeerService.swift in Sources */,
+				A100000014 /* WatchConnector.swift in Sources */,
+				A100000015 /* HealthService.swift in Sources */,
+				A100000016 /* Match.swift in Sources */,
+				A100000017 /* Player.swift in Sources */,
+				A100000018 /* TennisScoring.swift in Sources */,
+				A100000019 /* RallySession.swift in Sources */,
+				A100000020 /* ScoreEngine.swift in Sources */,
+				A100000021 /* MatchState.swift in Sources */,
+				A100000022 /* Constants.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		S200000000 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A200000001 /* TennisBroWatchApp.swift in Sources */,
+				A200000002 /* WatchScoreView.swift in Sources */,
+				A200000003 /* WatchFitnessView.swift in Sources */,
+				A200000004 /* WatchRallyView.swift in Sources */,
+				A200000005 /* WatchMatchViewModel.swift in Sources */,
+				A200000006 /* WatchConnector.swift in Sources */,
+				A200000007 /* WorkoutService.swift in Sources */,
+				A200000020 /* ScoreEngine.swift in Sources */,
+				A200000021 /* MatchState.swift in Sources */,
+				A200000022 /* Constants.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		/* Project-level Debug */
+		G000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		/* Project-level Release */
+		G000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_OPTIMIZATION_LEVEL = s;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		/* iOS Debug */
+		G100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TennisBro;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "TennisBro needs access to your health data to show match fitness summaries.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "TennisBro needs access to save workout data.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "TennisBro uses the local network to find nearby players.";
+				INFOPLIST_KEY_NSNearbyInteractionUsageDescription = "TennisBro uses nearby interaction to connect with other players.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tennisbro.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		/* iOS Release */
+		G100000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TennisBro;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "TennisBro needs access to your health data to show match fitness summaries.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "TennisBro needs access to save workout data.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "TennisBro uses the local network to find nearby players.";
+				INFOPLIST_KEY_NSNearbyInteractionUsageDescription = "TennisBro uses nearby interaction to connect with other players.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tennisbro.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		/* watchOS Debug */
+		G200000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TennisBro;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "TennisBro needs access to your health data to track your tennis workout.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "TennisBro needs access to save your tennis workout data.";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.tennisbro.app;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tennisbro.app.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		/* watchOS Release */
+		G200000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TennisBro;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "TennisBro needs access to your health data to track your tennis workout.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "TennisBro needs access to save your tennis workout data.";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.tennisbro.app;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tennisbro.app.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F000000000 /* Build configuration list for PBXProject */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				G000000001 /* Debug */,
+				G000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F100000000 /* Build configuration list for TennisBro */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				G100000001 /* Debug */,
+				G100000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F200000000 /* Build configuration list for TennisBroWatch */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				G200000001 /* Debug */,
+				G200000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = P000000000 /* Project object */;
+}
