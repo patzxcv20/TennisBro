@@ -25,6 +25,11 @@ struct MatchHistoryView: View {
             }
         }
         .navigationTitle("Match History")
+        .toolbar {
+            if !matches.isEmpty {
+                EditButton()
+            }
+        }
     }
 
     private func matchRow(_ match: Match) -> some View {

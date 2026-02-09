@@ -2,7 +2,6 @@ import SwiftUI
 
 struct HomeView: View {
     @State private var showMatchSetup = false
-    @State private var showRally = false
     @State private var showHistory = false
 
     var body: some View {
@@ -37,18 +36,6 @@ struct HomeView: View {
                             .font(.title3.bold())
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                     }
-
-                    Button {
-                        showRally = true
-                    } label: {
-                        Label("Knock (Rally)", systemImage: "arrow.left.arrow.right")
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(.orange.gradient)
-                            .foregroundStyle(.white)
-                            .font(.title3.bold())
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                    }
                 }
                 .padding(.horizontal)
 
@@ -65,9 +52,6 @@ struct HomeView: View {
             }
             .navigationDestination(isPresented: $showMatchSetup) {
                 MatchSetupView()
-            }
-            .navigationDestination(isPresented: $showRally) {
-                RallyView()
             }
             .navigationDestination(isPresented: $showHistory) {
                 MatchHistoryView()

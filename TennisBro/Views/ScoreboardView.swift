@@ -8,6 +8,7 @@ struct ScoreboardView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showEndConfirm = false
+    @State private var subtractPlayer: Int? = nil
 
     init(initialState: MatchState) {
         _viewModel = StateObject(wrappedValue: MatchViewModel(state: initialState))
@@ -21,7 +22,7 @@ struct ScoreboardView: View {
                 Spacer()
                 Text(viewModel.state.matchFormat.rawValue)
                 Spacer()
-                Text(viewModel.state.matchDurationFormatted)
+                Text(viewModel.elapsedDisplay)
                     .monospacedDigit()
             }
             .font(.caption)
@@ -68,15 +69,46 @@ struct ScoreboardView: View {
                 endMatch()
             }
         }
+        .alert(
+            subtractAlertTitle,
+            isPresented: Binding(
+                get: { subtractPlayer != nil },
+                set: { if !$0 { subtractPlayer = nil } }
+            )
+        ) {
+            Button("Cancel", role: .cancel) { subtractPlayer = nil }
+            Button("Confirm", role: .destructive) {
+                if let player = subtractPlayer {
+                    viewModel.subtractPoint(for: player)
+                }
+                subtractPlayer = nil
+            }
+        }
         .onAppear {
             viewModel.multipeerService = multipeerService
             viewModel.watchConnector = watchConnector
+            watchConnector.onScorePointReceived = { player in
+                viewModel.scorePoint(for: player)
+            }
+            watchConnector.onSubtractPointReceived = { player in
+                viewModel.subtractPoint(for: player)
+            }
+            watchConnector.onFitnessDataReceived = { calories, avgHR, maxHR in
+                viewModel.updateFitness(calories: calories, avgHeartRate: avgHR, maxHeartRate: maxHR)
+            }
         }
         .onChange(of: multipeerService.receivedData) { _, data in
             if let data, let state = MatchState.fromData(data) {
+                viewModel.previousState = viewModel.state
                 viewModel.state = state
             }
         }
+    }
+
+    private var subtractAlertTitle: String {
+        guard let player = subtractPlayer else { return "" }
+        let name = player == 1 ? viewModel.state.player1.name : viewModel.state.player2.name
+        return "Subtract point from \(name)?"
     }
 
     // MARK: - Sets Score
@@ -164,38 +196,76 @@ struct ScoreboardView: View {
     // MARK: - Score Buttons
 
     private var scoreButtons: some View {
-        HStack(spacing: 24) {
-            Button {
-                viewModel.scorePoint(for: 1)
-            } label: {
-                VStack(spacing: 8) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 48))
-                    Text(viewModel.state.player1.name)
-                        .font(.caption)
+        VStack(spacing: 12) {
+            // Add point buttons
+            HStack(spacing: 24) {
+                Button {
+                    viewModel.scorePoint(for: 1)
+                } label: {
+                    VStack(spacing: 8) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 48))
+                        Text(viewModel.state.player1.name)
+                            .font(.caption)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(.green.opacity(0.15))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .background(.green.opacity(0.15))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-            }
-            .disabled(viewModel.state.isMatchOver)
+                .disabled(viewModel.state.isMatchOver)
 
-            Button {
-                viewModel.scorePoint(for: 2)
-            } label: {
-                VStack(spacing: 8) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 48))
-                    Text(viewModel.state.player2.name)
-                        .font(.caption)
+                Button {
+                    viewModel.scorePoint(for: 2)
+                } label: {
+                    VStack(spacing: 8) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 48))
+                        Text(viewModel.state.player2.name)
+                            .font(.caption)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(.blue.opacity(0.15))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .background(.blue.opacity(0.15))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .disabled(viewModel.state.isMatchOver)
             }
-            .disabled(viewModel.state.isMatchOver)
+
+            // Subtract point buttons
+            HStack(spacing: 24) {
+                Button {
+                    subtractPlayer = 1
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "minus.circle")
+                            .font(.system(size: 16))
+                        Text(viewModel.state.player1.name)
+                            .font(.caption)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(.red.opacity(0.1))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .disabled(!viewModel.canSubtract(for: 1))
+
+                Button {
+                    subtractPlayer = 2
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "minus.circle")
+                            .font(.system(size: 16))
+                        Text(viewModel.state.player2.name)
+                            .font(.caption)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(.red.opacity(0.1))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .disabled(!viewModel.canSubtract(for: 2))
+            }
         }
         .padding(.horizontal)
         .foregroundStyle(.primary)
@@ -233,14 +303,19 @@ struct ScoreboardView: View {
     }
 
     private func endMatch() {
-        var finalState = viewModel.state
-        if finalState.endTime == nil {
-            finalState.endTime = Date()
-        }
-        let match = Match(from: finalState)
-        modelContext.insert(match)
-        multipeerService.disconnect()
+        // Tell Watch to send fitness data back before we save
         watchConnector.sendCommand(AppConstants.WatchMessage.endMatchCommand)
-        dismiss()
+        multipeerService.disconnect()
+
+        // Wait briefly for Watch fitness data to arrive, then save
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            var finalState = viewModel.state
+            if finalState.endTime == nil {
+                finalState.endTime = Date()
+            }
+            let match = Match(from: finalState)
+            modelContext.insert(match)
+            dismiss()
+        }
     }
 }

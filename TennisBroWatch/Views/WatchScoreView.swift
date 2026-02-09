@@ -3,6 +3,8 @@ import SwiftUI
 struct WatchScoreView: View {
     @EnvironmentObject var viewModel: WatchMatchViewModel
 
+    @State private var subtractPlayer: Int? = nil
+
     var body: some View {
         ScrollView {
             VStack(spacing: 6) {
@@ -65,6 +67,31 @@ struct WatchScoreView: View {
                             .buttonStyle(.borderedProminent)
                             .tint(.green)
                         }
+
+                        // Subtract buttons
+                        HStack(spacing: 8) {
+                            Button {
+                                subtractPlayer = 1
+                            } label: {
+                                Text("P1 -")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.red)
+                            .disabled(match.lastScorer != 1)
+
+                            Button {
+                                subtractPlayer = 2
+                            } label: {
+                                Text("P2 -")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.red)
+                            .disabled(match.lastScorer != 2)
+                        }
                     } else {
                         Text("\(match.winner == 1 ? match.player1.name : match.player2.name) Wins!")
                             .font(.system(size: 14, weight: .bold))
@@ -92,11 +119,6 @@ struct WatchScoreView: View {
                             .font(.system(size: 13))
                     }
 
-                    NavigationLink(destination: WatchRallyView()) {
-                        Label("Rally", systemImage: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 13))
-                    }
-
                 } else {
                     // No active match
                     VStack(spacing: 12) {
@@ -119,6 +141,34 @@ struct WatchScoreView: View {
         }
         .navigationTitle("TennisBro")
         .navigationBarTitleDisplayMode(.inline)
+        .alert(
+            subtractAlertTitle,
+            isPresented: Binding(
+                get: { subtractPlayer != nil },
+                set: { if !$0 { subtractPlayer = nil } }
+            )
+        ) {
+            Button("Cancel", role: .cancel) { subtractPlayer = nil }
+            Button("Confirm", role: .destructive) {
+                if let player = subtractPlayer {
+                    viewModel.sendSubtractPoint(for: player)
+                }
+                subtractPlayer = nil
+            }
+        }
+        .onChange(of: viewModel.matchState?.isMatchOver) { _, isOver in
+            if isOver == true {
+                viewModel.sendFitnessToPhone()
+            }
+        }
+    }
+
+    private var subtractAlertTitle: String {
+        guard let player = subtractPlayer else { return "" }
+        let name = player == 1
+            ? (viewModel.matchState?.player1.name ?? "P1")
+            : (viewModel.matchState?.player2.name ?? "P2")
+        return "Subtract point from \(name)?"
     }
 
     // MARK: - Player Row

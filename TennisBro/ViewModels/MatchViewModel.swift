@@ -4,11 +4,17 @@ import Combine
 @MainActor
 class MatchViewModel: ObservableObject {
     @Published var state: MatchState
+    @Published var elapsedDisplay: String = "0:00"
 
     var multipeerService: MultipeerService?
     var watchConnector: WatchConnector?
 
+    var previousState: MatchState?
     private var timer: Timer?
+
+    func canSubtract(for player: Int) -> Bool {
+        previousState != nil && state.lastScorer == player && !state.isMatchOver
+    }
 
     init(state: MatchState) {
         self.state = state
@@ -22,8 +28,23 @@ class MatchViewModel: ObservableObject {
     func scorePoint(for player: Int) {
         guard !state.isMatchOver else { return }
 
+        previousState = state
         state = ScoreEngine.scorePoint(for: player, state: state)
+        state.lastScorer = player
         syncState()
+    }
+
+    func subtractPoint(for player: Int) {
+        guard canSubtract(for: player), let previous = previousState else { return }
+        state = previous
+        previousState = nil
+        syncState()
+    }
+
+    func updateFitness(calories: Double, avgHeartRate: Double, maxHeartRate: Double) {
+        state.totalCalories = calories
+        state.avgHeartRate = avgHeartRate
+        state.maxHeartRate = maxHeartRate
     }
 
     private func syncState() {
@@ -39,7 +60,14 @@ class MatchViewModel: ObservableObject {
     private func startTimer() {
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                self?.objectWillChange.send()
+                guard let self, !self.state.isMatchOver else { return }
+                let elapsed = Date().timeIntervalSince(self.state.startTime)
+                let minutes = Int(elapsed) / 60
+                let seconds = Int(elapsed) % 60
+                let display = String(format: "%d:%02d", minutes, seconds)
+                if self.elapsedDisplay != display {
+                    self.elapsedDisplay = display
+                }
             }
         }
     }

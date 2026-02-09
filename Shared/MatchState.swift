@@ -3,13 +3,13 @@ import Foundation
 // MARK: - Match Configuration
 
 enum MatchFormat: String, Codable, CaseIterable {
+    case singleSet = "1 Set"
     case bestOf3 = "Best of 3"
-    case bestOf5 = "Best of 5"
 
     var setsToWin: Int {
         switch self {
+        case .singleSet: return 1
         case .bestOf3: return 2
-        case .bestOf5: return 3
         }
     }
 }
@@ -59,6 +59,7 @@ struct MatchState: Codable, Equatable {
     var isMatchOver: Bool = false
     var winner: Int? = nil // 1 or 2
     var isTiebreak: Bool = false
+    var lastScorer: Int? = nil
 
     // Timestamps
     var startTime: Date = Date()
@@ -163,34 +164,5 @@ struct MatchState: Codable, Equatable {
 
     static func fromData(_ data: Data) -> MatchState? {
         try? JSONDecoder().decode(MatchState.self, from: data)
-    }
-}
-
-// MARK: - Rally State
-
-struct RallyState: Codable, Equatable {
-    var sessionId: String = UUID().uuidString
-    var rallyCount: Int = 0
-    var bestRally: Int = 0
-    var isActive: Bool = false
-    var startTime: Date?
-    var totalRallies: Int = 0
-    var player1Name: String = "Player 1"
-    var player2Name: String = "Player 2"
-
-    var durationFormatted: String {
-        guard let start = startTime else { return "00:00" }
-        let duration = Date().timeIntervalSince(start)
-        let minutes = Int(duration) / 60
-        let seconds = Int(duration) % 60
-        return String(format: "%02d:%02d", minutes, seconds)
-    }
-
-    func toData() -> Data? {
-        try? JSONEncoder().encode(self)
-    }
-
-    static func fromData(_ data: Data) -> RallyState? {
-        try? JSONDecoder().decode(RallyState.self, from: data)
     }
 }

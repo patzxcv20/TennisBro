@@ -2,18 +2,19 @@ import SwiftUI
 
 struct MatchSetupView: View {
     @EnvironmentObject var multipeerService: MultipeerService
+    @AppStorage("playerName") private var playerName = ""
     @State private var matchType: MatchType = .singles
-    @State private var matchFormat: MatchFormat = .bestOf3
-    @State private var playerName = ""
+    @State private var matchFormat: MatchFormat = .singleSet
     @State private var partnerName = ""
     @State private var showNearbyPlayers = false
+    @State private var opponentName = ""
+    @State private var showSoloConfirm = false
+    @State private var navigateToSoloMatch = false
 
     var body: some View {
         Form {
-            Section("Your Info") {
-                TextField("Your Name", text: $playerName)
-                    .textContentType(.name)
-                if matchType == .doubles {
+            if matchType == .doubles {
+                Section("Partner") {
                     TextField("Partner Name", text: $partnerName)
                         .textContentType(.name)
                 }
@@ -39,15 +40,41 @@ struct MatchSetupView: View {
 
             Section {
                 Button {
+                    showSoloConfirm = true
+                } label: {
+                    Label("Solo Match", systemImage: "person.fill")
+                        .frame(maxWidth: .infinity)
+                }
+
+                Button {
                     showNearbyPlayers = true
                 } label: {
                     Label("Find Opponent", systemImage: "antenna.radiowaves.left.and.right")
                         .frame(maxWidth: .infinity)
                 }
-                .disabled(playerName.isEmpty)
             }
         }
         .navigationTitle("Match Setup")
+        .alert("Solo Match", isPresented: $showSoloConfirm) {
+            TextField("Opponent Name", text: $opponentName)
+            Button("Start") {
+                if !opponentName.trimmingCharacters(in: .whitespaces).isEmpty {
+                    navigateToSoloMatch = true
+                }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Enter your opponent's name")
+        }
+        .navigationDestination(isPresented: $navigateToSoloMatch) {
+            MatchConfirmView(
+                matchType: matchType,
+                matchFormat: matchFormat,
+                playerName: playerName,
+                partnerName: partnerName.isEmpty ? nil : partnerName,
+                opponentName: opponentName.trimmingCharacters(in: .whitespaces)
+            )
+        }
         .navigationDestination(isPresented: $showNearbyPlayers) {
             NearbyPlayersView(
                 matchType: matchType,

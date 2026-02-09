@@ -7,8 +7,9 @@ final class WatchConnector: NSObject, ObservableObject {
     // MARK: - Published Properties
 
     @Published var receivedMatchState: MatchState?
-    @Published var receivedRallyState: RallyState?
     @Published var isReachable: Bool = false
+
+    var onCommandReceived: ((String) -> Void)?
 
     // MARK: - Private Properties
 
@@ -37,6 +38,15 @@ final class WatchConnector: NSObject, ObservableObject {
         sendMessage(message)
     }
 
+    /// Sends a subtract point command to the paired iPhone.
+    func sendSubtractPoint(player: Int) {
+        let message: [String: Any] = [
+            AppConstants.WatchMessage.commandKey: AppConstants.WatchMessage.subtractPointCommand,
+            "player": player
+        ]
+        sendMessage(message)
+    }
+
     /// Sends an arbitrary command to the paired iPhone.
     func sendCommand(_ command: String, userInfo: [String: Any] = [:]) {
         var message: [String: Any] = [
@@ -45,6 +55,19 @@ final class WatchConnector: NSObject, ObservableObject {
         for (key, value) in userInfo {
             message[key] = value
         }
+        sendMessage(message)
+    }
+
+    /// Sends fitness data to the paired iPhone.
+    func sendFitnessData(calories: Double, avgHeartRate: Double, maxHeartRate: Double) {
+        let fitnessDict: [String: Double] = [
+            "calories": calories,
+            "avgHeartRate": avgHeartRate,
+            "maxHeartRate": maxHeartRate
+        ]
+        let message: [String: Any] = [
+            AppConstants.WatchMessage.fitnessDataKey: fitnessDict
+        ]
         sendMessage(message)
     }
 
@@ -69,16 +92,20 @@ final class WatchConnector: NSObject, ObservableObject {
         }
     }
 
+    /// Re-check application context for any state updates received while suspended.
+    func checkForMissedContext() {
+        guard session.activationState == .activated else { return }
+        let context = session.receivedApplicationContext
+        if !context.isEmpty {
+            processReceivedPayload(context)
+        }
+    }
+
     // MARK: - Decode Helpers
 
     private func decodeMatchState(from data: Any) -> MatchState? {
         guard let jsonData = data as? Data else { return nil }
         return try? JSONDecoder().decode(MatchState.self, from: jsonData)
-    }
-
-    private func decodeRallyState(from data: Any) -> RallyState? {
-        guard let jsonData = data as? Data else { return nil }
-        return try? JSONDecoder().decode(RallyState.self, from: jsonData)
     }
 
     private func processReceivedPayload(_ payload: [String: Any]) {
@@ -90,11 +117,9 @@ final class WatchConnector: NSObject, ObservableObject {
             }
         }
 
-        if let rallyData = payload[AppConstants.WatchMessage.rallyStateKey] {
-            if let state = decodeRallyState(from: rallyData) {
-                DispatchQueue.main.async {
-                    self.receivedRallyState = state
-                }
+        if let command = payload[AppConstants.WatchMessage.commandKey] as? String {
+            DispatchQueue.main.async {
+                self.onCommandReceived?(command)
             }
         }
     }
@@ -117,6 +142,12 @@ extension WatchConnector: WCSessionDelegate {
 
         DispatchQueue.main.async {
             self.isReachable = session.isReachable
+        }
+
+        // Check for any application context that arrived while we were suspended
+        let context = session.receivedApplicationContext
+        if !context.isEmpty {
+            processReceivedPayload(context)
         }
     }
 

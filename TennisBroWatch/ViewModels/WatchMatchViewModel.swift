@@ -5,7 +5,6 @@ import Combine
 final class WatchMatchViewModel: ObservableObject {
 
     @Published var matchState: MatchState?
-    @Published var rallyState = RallyState()
     @Published var heartRate: Double = 0
     @Published var calories: Double = 0
     @Published var duration: String = "00:00"
@@ -14,6 +13,7 @@ final class WatchMatchViewModel: ObservableObject {
     private let watchConnector: WatchConnector
     private let workoutService: WorkoutService
     private var cancellables = Set<AnyCancellable>()
+    private var maxHeartRate: Double = 0
 
     init() {
         self.watchConnector = WatchConnector()
@@ -22,31 +22,39 @@ final class WatchMatchViewModel: ObservableObject {
     }
 
     private func setupBindings() {
-        watchConnector.$receivedMatchState
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] state in
-                guard let self, let state else { return }
-                self.matchState = state
+        watchConnector.onCommandReceived = { [weak self] command in
+            guard let self else { return }
+            if command == AppConstants.WatchMessage.endMatchCommand {
+                self.sendFitnessToPhone()
+                self.stopWorkout()
             }
-            .store(in: &cancellables)
+        }
 
-        watchConnector.$receivedRallyState
+        watchConnector.$receivedMatchState
+            .compactMap { $0 }
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] state in
-                guard let self, let state else { return }
-                self.rallyState = state
-            }
-            .store(in: &cancellables)
+            .assign(to: &$matchState)
 
         workoutService.$heartRate
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
-            .assign(to: &$heartRate)
+            .sink { [weak self] hr in
+                guard let self else { return }
+                self.heartRate = hr
+                if hr > self.maxHeartRate {
+                    self.maxHeartRate = hr
+                }
+            }
+            .store(in: &cancellables)
 
         workoutService.$activeCalories
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .assign(to: &$calories)
 
         workoutService.$elapsedTime
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .map { elapsed in
                 let minutes = Int(elapsed) / 60
@@ -56,6 +64,7 @@ final class WatchMatchViewModel: ObservableObject {
             .assign(to: &$duration)
 
         workoutService.$isActive
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .assign(to: &$isWorkoutActive)
     }
@@ -63,10 +72,10 @@ final class WatchMatchViewModel: ObservableObject {
     // MARK: - Score
 
     func scorePoint(for player: Int) {
-        if var current = matchState {
-            current = ScoreEngine.scorePoint(for: player, state: current)
-            matchState = current
-        }
+        guard let current = matchState, !current.isMatchOver else { return }
+        // Update locally for instant UI feedback
+        matchState = ScoreEngine.scorePoint(for: player, state: current)
+        // Send command to iPhone (source of truth)
         watchConnector.sendScorePoint(player: player)
     }
 
@@ -84,23 +93,24 @@ final class WatchMatchViewModel: ObservableObject {
         }
     }
 
-    // MARK: - Rally
-
-    func incrementRally() {
-        rallyState.rallyCount += 1
-
-        if !rallyState.isActive {
-            rallyState.isActive = true
-            rallyState.startTime = Date()
-        }
-
-        if rallyState.rallyCount > rallyState.bestRally {
-            rallyState.bestRally = rallyState.rallyCount
-        }
-        rallyState.totalRallies += 1
+    /// Re-check for any match state missed while the app was suspended.
+    func checkForMissedUpdates() {
+        watchConnector.checkForMissedContext()
     }
 
-    func resetRally() {
-        rallyState.rallyCount = 0
+    // MARK: - Subtract Point
+
+    func sendSubtractPoint(for player: Int) {
+        watchConnector.sendSubtractPoint(player: player)
+    }
+
+    // MARK: - Fitness
+
+    func sendFitnessToPhone() {
+        watchConnector.sendFitnessData(
+            calories: calories,
+            avgHeartRate: heartRate,
+            maxHeartRate: maxHeartRate
+        )
     }
 }

@@ -5,13 +5,18 @@ import SwiftData
 struct TennisBroApp: App {
     @StateObject private var multipeerService = MultipeerService()
     @StateObject private var watchConnector = WatchConnector()
+    @AppStorage("playerName") private var playerName = ""
 
     var body: some Scene {
         WindowGroup {
-            HomeView()
-                .environmentObject(multipeerService)
-                .environmentObject(watchConnector)
+            if playerName.trimmingCharacters(in: .whitespaces).isEmpty {
+                NameSetupView()
+            } else {
+                HomeView()
+                    .environmentObject(multipeerService)
+                    .environmentObject(watchConnector)
+            }
         }
-        .modelContainer(for: [Match.self, RallySession.self, Player.self])
+        .modelContainer(for: [Match.self, Player.self])
     }
 }
