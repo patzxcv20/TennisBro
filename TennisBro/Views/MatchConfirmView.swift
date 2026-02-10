@@ -127,6 +127,8 @@ struct MatchConfirmView: View {
             servingFirst: servingFirst
         )
 
+        matchState?.markUpdated()
+
         // Send to opponent
         if let data = matchState?.toData() {
             multipeerService.send(data: data)

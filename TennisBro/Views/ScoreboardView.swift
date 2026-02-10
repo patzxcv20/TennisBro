@@ -89,11 +89,8 @@ struct ScoreboardView: View {
         .onAppear {
             viewModel.multipeerService = multipeerService
             viewModel.watchConnector = watchConnector
-            watchConnector.onScorePointReceived = { player in
-                viewModel.scorePoint(for: player)
-            }
-            watchConnector.onSubtractPointReceived = { player in
-                viewModel.subtractPoint(for: player)
+            watchConnector.onMatchStateReceived = { state in
+                _ = viewModel.applyIncomingState(state)
             }
             watchConnector.onFitnessDataReceived = { calories, avgHR, maxHR in
                 viewModel.updateFitness(calories: calories, avgHeartRate: avgHR, maxHeartRate: maxHR)
@@ -111,8 +108,7 @@ struct ScoreboardView: View {
         }
         .onChange(of: multipeerService.receivedData) { _, data in
             if let data, let state = MatchState.fromData(data) {
-                viewModel.previousState = viewModel.state
-                viewModel.state = state
+                _ = viewModel.applyIncomingState(state)
             }
         }
     }
@@ -345,6 +341,7 @@ struct ScoreboardView: View {
         }
         let match = Match(from: finalState)
         modelContext.insert(match)
+        watchConnector.sendClearMatchState()
         dismiss()
     }
 }

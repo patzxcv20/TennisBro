@@ -65,6 +65,7 @@ struct MatchState: Codable, Equatable {
     // Timestamps
     var startTime: Date = Date()
     var endTime: Date?
+    var lastUpdatedAt: Date = Date()
 
     // Fitness summary (from watch)
     var totalCalories: Double?
@@ -84,6 +85,7 @@ struct MatchState: Codable, Equatable {
         self.player1 = player1
         self.player2 = player2
         self.servingPlayer = servingPlayer
+        self.lastUpdatedAt = self.startTime
     }
 
     // MARK: - Display Helpers
@@ -164,6 +166,72 @@ struct MatchState: Codable, Equatable {
     }
 
     static func fromData(_ data: Data) -> MatchState? {
-        try? JSONDecoder().decode(MatchState.self, from: data)
+        let decoder = JSONDecoder()
+        if let state = try? decoder.decode(MatchState.self, from: data) {
+            return state
+        }
+        if let legacy = try? decoder.decode(LegacyMatchState.self, from: data) {
+            return legacy.toMatchState()
+        }
+        return nil
+    }
+
+    mutating func markUpdated() {
+        stateVersion += 1
+        lastUpdatedAt = Date()
+    }
+}
+
+private extension MatchState {
+    struct LegacyMatchState: Codable {
+        var matchId: String
+        var matchType: MatchType
+        var matchFormat: MatchFormat
+        var player1: PlayerInfo
+        var player2: PlayerInfo
+        var servingPlayer: Int
+        var pointsPlayer1: Int
+        var pointsPlayer2: Int
+        var gamesPlayer1: [Int]
+        var gamesPlayer2: [Int]
+        var currentSet: Int
+        var isMatchOver: Bool
+        var winner: Int?
+        var isTiebreak: Bool
+        var lastScorer: Int?
+        var stateVersion: Int
+        var startTime: Date
+        var endTime: Date?
+        var totalCalories: Double?
+        var avgHeartRate: Double?
+        var maxHeartRate: Double?
+
+        func toMatchState() -> MatchState {
+            var state = MatchState(
+                matchType: matchType,
+                matchFormat: matchFormat,
+                player1: player1,
+                player2: player2,
+                servingPlayer: servingPlayer
+            )
+            state.matchId = matchId
+            state.pointsPlayer1 = pointsPlayer1
+            state.pointsPlayer2 = pointsPlayer2
+            state.gamesPlayer1 = gamesPlayer1
+            state.gamesPlayer2 = gamesPlayer2
+            state.currentSet = currentSet
+            state.isMatchOver = isMatchOver
+            state.winner = winner
+            state.isTiebreak = isTiebreak
+            state.lastScorer = lastScorer
+            state.stateVersion = stateVersion
+            state.startTime = startTime
+            state.endTime = endTime
+            state.lastUpdatedAt = endTime ?? startTime
+            state.totalCalories = totalCalories
+            state.avgHeartRate = avgHeartRate
+            state.maxHeartRate = maxHeartRate
+            return state
+        }
     }
 }

@@ -3,6 +3,11 @@ import WatchConnectivity
 
 final class WatchConnector: NSObject, ObservableObject {
 
+    private struct PendingControlMessage {
+        let payload: [String: Any]
+        let updateApplicationContext: Bool
+    }
+
     @Published var isWatchReachable: Bool = false
     @Published var latestMatchState: MatchState?
     @Published var lastReceivedCommand: String?
@@ -13,9 +18,12 @@ final class WatchConnector: NSObject, ObservableObject {
     var onFitnessDataReceived: ((Double, Double, Double) -> Void)?
     var onRequestStateReceived: (() -> Void)?
     var onWatchBecameReachable: (() -> Void)?
+    var onMatchStateReceived: ((MatchState) -> Void)?
+    var onClearMatchStateReceived: (() -> Void)?
 
     private var wcSession: WCSession?
     private var pendingMatchState: MatchState?
+    private var pendingControlMessages: [PendingControlMessage] = []
 
     override init() {
         super.init()
@@ -69,13 +77,15 @@ final class WatchConnector: NSObject, ObservableObject {
             // Real-time delivery when Watch is reachable
             session.sendMessage(message, replyHandler: nil) { error in
                 print("[WatchConnector] sendMessage failed: \(error.localizedDescription)")
-                // Fall back to transferUserInfo on failure
-                session.transferUserInfo(message)
             }
-        } else {
-            // Queue for delivery when Watch becomes reachable
-            session.transferUserInfo(message)
         }
+    }
+
+    func sendClearMatchState() {
+        let message: [String: Any] = [
+            AppConstants.WatchMessage.commandKey: AppConstants.WatchMessage.clearMatchStateCommand
+        ]
+        sendControlMessage(message, updateApplicationContext: true)
     }
 
     /// Re-activate session if needed (e.g., after long idle/suspend).
@@ -93,24 +103,55 @@ final class WatchConnector: NSObject, ObservableObject {
         onFitnessDataReceived = nil
         onRequestStateReceived = nil
         onWatchBecameReachable = nil
+        onMatchStateReceived = nil
+        onClearMatchStateReceived = nil
     }
 
     func sendCommand(_ command: String) {
+        let message: [String: Any] = [
+            AppConstants.WatchMessage.commandKey: command
+        ]
+        sendControlMessage(message, updateApplicationContext: false)
+    }
+
+    private func sendControlMessage(
+        _ message: [String: Any],
+        updateApplicationContext: Bool
+    ) {
         guard let session = wcSession else { return }
 
         if session.activationState != .activated {
-            print("[WatchConnector] sendCommand: session not activated, re-activating...")
+            print("[WatchConnector] sendControlMessage: session not activated, queueing and re-activating...")
+            pendingControlMessages.append(
+                PendingControlMessage(
+                    payload: message,
+                    updateApplicationContext: updateApplicationContext
+                )
+            )
             session.activate()
             return
         }
 
-        let message: [String: Any] = [
-            AppConstants.WatchMessage.commandKey: command
-        ]
+        guard session.isPaired else {
+            print("[WatchConnector] sendControlMessage: no Apple Watch paired")
+            return
+        }
+        guard session.isWatchAppInstalled else {
+            print("[WatchConnector] sendControlMessage: watch app not installed")
+            return
+        }
+
+        if updateApplicationContext {
+            do {
+                try session.updateApplicationContext(message)
+            } catch {
+                print("[WatchConnector] updateApplicationContext (control) failed: \(error.localizedDescription)")
+            }
+        }
 
         if session.isReachable {
             session.sendMessage(message, replyHandler: nil) { error in
-                print("[WatchConnector] sendCommand failed: \(error.localizedDescription)")
+                print("[WatchConnector] sendControlMessage failed: \(error.localizedDescription)")
                 session.transferUserInfo(message)
             }
         } else {
@@ -131,6 +172,17 @@ extension WatchConnector: WCSessionDelegate {
             if activationState == .activated, let pending = self.pendingMatchState {
                 self.pendingMatchState = nil
                 self.sendMatchState(pending)
+            }
+
+            if activationState == .activated && !self.pendingControlMessages.isEmpty {
+                let queued = self.pendingControlMessages
+                self.pendingControlMessages.removeAll()
+                for item in queued {
+                    self.sendControlMessage(
+                        item.payload,
+                        updateApplicationContext: item.updateApplicationContext
+                    )
+                }
             }
         }
     }
@@ -179,6 +231,9 @@ extension WatchConnector: WCSessionDelegate {
                 self.lastReceivedCommand = command
                 if command == AppConstants.WatchMessage.requestStateCommand {
                     self.onRequestStateReceived?()
+                } else if command == AppConstants.WatchMessage.clearMatchStateCommand {
+                    self.latestMatchState = nil
+                    self.onClearMatchStateReceived?()
                 } else if command == AppConstants.WatchMessage.scorePointCommand,
                    let player = dict["player"] as? Int {
                     self.lastReceivedPlayer = player
@@ -192,7 +247,10 @@ extension WatchConnector: WCSessionDelegate {
             // Handle match state from watch
             if let data = dict[AppConstants.WatchMessage.matchStateKey] as? Data,
                let state = MatchState.fromData(data) {
-                self.latestMatchState = state
+                if StateMergeResolver.shouldAccept(incoming: state, over: self.latestMatchState) {
+                    self.latestMatchState = state
+                    self.onMatchStateReceived?(state)
+                }
             }
 
             // Handle fitness data from watch

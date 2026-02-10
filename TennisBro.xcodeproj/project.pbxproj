@@ -31,6 +31,7 @@
 		A100000020 /* ScoreEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000020 /* ScoreEngine.swift */; };
 		A100000021 /* MatchState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000021 /* MatchState.swift */; };
 		A100000022 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000022 /* Constants.swift */; };
+		A100000031 /* StateMergeResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000031 /* StateMergeResolver.swift */; };
 		A200000001 /* TennisBroWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000001 /* TennisBroWatchApp.swift */; };
 		A200000002 /* WatchScoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000002 /* WatchScoreView.swift */; };
 		A200000003 /* WatchFitnessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000003 /* WatchFitnessView.swift */; };
@@ -40,6 +41,7 @@
 		A200000020 /* ScoreEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000020 /* ScoreEngine.swift */; };
 		A200000021 /* MatchState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000021 /* MatchState.swift */; };
 		A200000022 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000022 /* Constants.swift */; };
+		A200000031 /* StateMergeResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000031 /* StateMergeResolver.swift */; };
 		A100000023 /* TennisBroWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = C200000000 /* TennisBroWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -91,6 +93,7 @@
 		B100000020 /* ScoreEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreEngine.swift; sourceTree = "<group>"; };
 		B100000021 /* MatchState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchState.swift; sourceTree = "<group>"; };
 		B100000022 /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
+		B100000031 /* StateMergeResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateMergeResolver.swift; sourceTree = "<group>"; };
 		B200000001 /* TennisBroWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TennisBroWatchApp.swift; sourceTree = "<group>"; };
 		B200000002 /* WatchScoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchScoreView.swift; sourceTree = "<group>"; };
 		B200000003 /* WatchFitnessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchFitnessView.swift; sourceTree = "<group>"; };
@@ -239,6 +242,7 @@
 				B100000020 /* ScoreEngine.swift */,
 				B100000021 /* MatchState.swift */,
 				B100000022 /* Constants.swift */,
+				B100000031 /* StateMergeResolver.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -379,6 +383,7 @@
 				A100000020 /* ScoreEngine.swift in Sources */,
 				A100000021 /* MatchState.swift in Sources */,
 				A100000022 /* Constants.swift in Sources */,
+				A100000031 /* StateMergeResolver.swift in Sources */,
 				A100000024 /* NameSetupView.swift in Sources */,
 				A100000026 /* InstagramStoryService.swift in Sources */,
 				A100000027 /* MatchStatsStickerView.swift in Sources */,
@@ -398,6 +403,7 @@
 				A200000020 /* ScoreEngine.swift in Sources */,
 				A200000021 /* MatchState.swift in Sources */,
 				A200000022 /* Constants.swift in Sources */,
+				A200000031 /* StateMergeResolver.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

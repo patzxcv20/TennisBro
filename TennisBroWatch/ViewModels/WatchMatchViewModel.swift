@@ -17,6 +17,7 @@ final class WatchMatchViewModel: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var maxHeartRate: Double = 0
     private var disconnectTask: Task<Void, Never>?
+    private var previousState: MatchState?
 
     init() {
         self.watchConnector = WatchConnector()
@@ -31,13 +32,26 @@ final class WatchMatchViewModel: ObservableObject {
                 self.sendFitnessToPhone()
                 self.showMatchSummary = true
                 self.stopWorkout()
+            } else if command == AppConstants.WatchMessage.clearMatchStateCommand {
+                self.showDisconnected = false
+                self.clearCurrentState()
             }
         }
 
         watchConnector.$receivedMatchState
-            .compactMap { $0 }
             .receive(on: DispatchQueue.main)
-            .assign(to: &$matchState)
+            .sink { [weak self] incoming in
+                guard let self else { return }
+                if incoming != nil {
+                    self.showDisconnected = false
+                }
+                if incoming?.matchId != self.matchState?.matchId {
+                    self.previousState = nil
+                    self.showMatchSummary = false
+                }
+                self.matchState = incoming
+            }
+            .store(in: &cancellables)
 
         watchConnector.$isReachable
             .removeDuplicates()
@@ -45,12 +59,13 @@ final class WatchMatchViewModel: ObservableObject {
             .sink { [weak self] reachable in
                 guard let self else { return }
                 if !reachable && self.matchState != nil && !self.showMatchSummary {
-                    // Debounce: wait 15 seconds before treating as disconnected
+                    // Debounce: wait 5 minutes before treating as disconnected
                     self.disconnectTask = Task { [weak self] in
-                        try? await Task.sleep(for: .seconds(15))
+                        try? await Task.sleep(for: .seconds(300))
                         guard !Task.isCancelled, let self else { return }
                         self.showDisconnected = true
                         self.stopWorkout()
+                        self.clearCurrentState()
                     }
                 } else {
                     // Reconnected or no active match — cancel pending disconnect
@@ -97,10 +112,13 @@ final class WatchMatchViewModel: ObservableObject {
 
     func scorePoint(for player: Int) {
         guard let current = matchState, !current.isMatchOver else { return }
-        // Update locally for instant UI feedback
-        matchState = ScoreEngine.scorePoint(for: player, state: current)
-        // Send command to iPhone (source of truth)
-        watchConnector.sendScorePoint(player: player)
+        previousState = current
+
+        var updated = ScoreEngine.scorePoint(for: player, state: current)
+        updated.lastScorer = player
+        updated.markUpdated()
+        matchState = updated
+        watchConnector.sendMatchState(updated)
     }
 
     // MARK: - Workout
@@ -125,18 +143,24 @@ final class WatchMatchViewModel: ObservableObject {
     // MARK: - Subtract Point
 
     func sendSubtractPoint(for player: Int) {
-        watchConnector.sendSubtractPoint(player: player)
+        guard let current = matchState, !current.isMatchOver else { return }
+        guard current.lastScorer == player, let previous = previousState else { return }
+
+        var updated = previous
+        updated.markUpdated()
+        matchState = updated
+        previousState = nil
+        watchConnector.sendMatchState(updated)
     }
 
     // MARK: - Summary
 
     func dismissSummary() {
-        matchState = nil
-        showMatchSummary = false
+        clearCurrentState()
     }
 
     func dismissDisconnected() {
-        matchState = nil
+        clearCurrentState()
         showDisconnected = false
     }
 
@@ -148,5 +172,14 @@ final class WatchMatchViewModel: ObservableObject {
             avgHeartRate: heartRate,
             maxHeartRate: maxHeartRate
         )
+    }
+
+    private func clearCurrentState() {
+        disconnectTask?.cancel()
+        disconnectTask = nil
+        previousState = nil
+        matchState = nil
+        showMatchSummary = false
+        watchConnector.clearLocalState()
     }
 }

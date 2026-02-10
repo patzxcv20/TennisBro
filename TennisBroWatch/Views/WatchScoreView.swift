@@ -171,7 +171,7 @@ struct WatchScoreView: View {
                 viewModel.dismissDisconnected()
             }
         } message: {
-            Text("iPhone app was closed. Match has been cancelled.")
+            Text("Cannot reach iPhone for over 5 minutes. The current match state has been ended.")
         }
     }
 

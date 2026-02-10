@@ -31,7 +31,7 @@ class MatchViewModel: ObservableObject {
         previousState = state
         state = ScoreEngine.scorePoint(for: player, state: state)
         state.lastScorer = player
-        state.stateVersion += 1
+        state.markUpdated()
         syncState()
     }
 
@@ -39,7 +39,7 @@ class MatchViewModel: ObservableObject {
         guard canSubtract(for: player), let previous = previousState else { return }
         state = previous
         previousState = nil
-        state.stateVersion += 1
+        state.markUpdated()
         syncState()
     }
 
@@ -47,6 +47,18 @@ class MatchViewModel: ObservableObject {
         state.totalCalories = calories
         state.avgHeartRate = avgHeartRate
         state.maxHeartRate = maxHeartRate
+        state.markUpdated()
+        syncState()
+    }
+
+    @discardableResult
+    func applyIncomingState(_ incoming: MatchState) -> Bool {
+        guard StateMergeResolver.shouldAccept(incoming: incoming, over: state) else {
+            return false
+        }
+        previousState = nil
+        state = incoming
+        return true
     }
 
     private func syncState() {

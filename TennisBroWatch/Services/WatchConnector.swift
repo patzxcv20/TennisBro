@@ -13,8 +13,14 @@ final class WatchConnector: NSObject, ObservableObject {
 
     // MARK: - Private Properties
 
+    private struct PendingControlMessage {
+        let payload: [String: Any]
+        let updateApplicationContext: Bool
+    }
+
     private var session: WCSession
-    private var pendingMessages: [[String: Any]] = []
+    private var pendingControlMessages: [PendingControlMessage] = []
+    private var pendingMatchState: MatchState?
 
     // MARK: - Init
 
@@ -30,22 +36,41 @@ final class WatchConnector: NSObject, ObservableObject {
 
     // MARK: - Send Methods
 
-    /// Sends a score point command to the paired iPhone.
-    func sendScorePoint(player: Int) {
+    func sendMatchState(_ state: MatchState) {
+        guard session.activationState == .activated else {
+            print("[WatchConnector] Session not activated, queueing match state and re-activating...")
+            pendingMatchState = state
+            session.activate()
+            return
+        }
+
+        guard let data = state.toData() else {
+            print("[WatchConnector] Failed to encode match state")
+            return
+        }
+
         let message: [String: Any] = [
-            AppConstants.WatchMessage.commandKey: AppConstants.WatchMessage.scorePointCommand,
-            "player": player
+            AppConstants.WatchMessage.matchStateKey: data
         ]
-        sendMessage(message)
+
+        do {
+            try session.updateApplicationContext(message)
+        } catch {
+            print("[WatchConnector] updateApplicationContext failed: \(error.localizedDescription)")
+        }
+
+        if session.isReachable {
+            session.sendMessage(message, replyHandler: nil) { error in
+                print("[WatchConnector] sendMatchState realtime send failed: \(error.localizedDescription)")
+            }
+        }
     }
 
-    /// Sends a subtract point command to the paired iPhone.
-    func sendSubtractPoint(player: Int) {
+    func sendClearMatchState() {
         let message: [String: Any] = [
-            AppConstants.WatchMessage.commandKey: AppConstants.WatchMessage.subtractPointCommand,
-            "player": player
+            AppConstants.WatchMessage.commandKey: AppConstants.WatchMessage.clearMatchStateCommand
         ]
-        sendMessage(message)
+        sendControlMessage(message, updateApplicationContext: true)
     }
 
     /// Sends an arbitrary command to the paired iPhone.
@@ -56,7 +81,7 @@ final class WatchConnector: NSObject, ObservableObject {
         for (key, value) in userInfo {
             message[key] = value
         }
-        sendMessage(message)
+        sendControlMessage(message, updateApplicationContext: false)
     }
 
     /// Sends fitness data to the paired iPhone.
@@ -69,22 +94,44 @@ final class WatchConnector: NSObject, ObservableObject {
         let message: [String: Any] = [
             AppConstants.WatchMessage.fitnessDataKey: fitnessDict
         ]
-        sendMessage(message)
+        sendControlMessage(message, updateApplicationContext: false)
+    }
+
+    func clearLocalState() {
+        DispatchQueue.main.async { [weak self] in
+            self?.receivedMatchState = nil
+        }
     }
 
     // MARK: - Private Helpers
 
-    private func sendMessage(_ message: [String: Any]) {
+    private func sendControlMessage(
+        _ message: [String: Any],
+        updateApplicationContext: Bool
+    ) {
         guard session.activationState == .activated else {
-            print("[WatchConnector] Session not activated, queuing message and re-activating...")
-            pendingMessages.append(message)
+            print("[WatchConnector] Session not activated, queueing control message and re-activating...")
+            pendingControlMessages.append(
+                PendingControlMessage(
+                    payload: message,
+                    updateApplicationContext: updateApplicationContext
+                )
+            )
             session.activate()
             return
         }
 
+        if updateApplicationContext {
+            do {
+                try session.updateApplicationContext(message)
+            } catch {
+                print("[WatchConnector] updateApplicationContext (control) failed: \(error.localizedDescription)")
+            }
+        }
+
         if session.isReachable {
             session.sendMessage(message, replyHandler: nil) { [weak self] error in
-                print("[WatchConnector] Send message error: \(error.localizedDescription)")
+                print("[WatchConnector] sendControlMessage failed: \(error.localizedDescription)")
                 self?.session.transferUserInfo(message)
             }
         } else {
@@ -114,28 +161,29 @@ final class WatchConnector: NSObject, ObservableObject {
 
     private func decodeMatchState(from data: Any) -> MatchState? {
         guard let jsonData = data as? Data else { return nil }
-        return try? JSONDecoder().decode(MatchState.self, from: jsonData)
+        return MatchState.fromData(jsonData)
     }
 
     private func processReceivedPayload(_ payload: [String: Any]) {
+        if let command = payload[AppConstants.WatchMessage.commandKey] as? String {
+            if command == AppConstants.WatchMessage.clearMatchStateCommand {
+                clearLocalState()
+            }
+            DispatchQueue.main.async { [weak self] in
+                self?.onCommandReceived?(command)
+            }
+        }
+
         if let matchData = payload[AppConstants.WatchMessage.matchStateKey] {
             if let state = decodeMatchState(from: matchData) {
                 DispatchQueue.main.async { [weak self] in
                     guard let self else { return }
-                    // Only accept state with equal or higher version to avoid stale overwrites
-                    if let current = self.receivedMatchState,
-                       state.stateVersion < current.stateVersion {
-                        print("[WatchConnector] Ignoring stale state (v\(state.stateVersion) < v\(current.stateVersion))")
+                    if !StateMergeResolver.shouldAccept(incoming: state, over: self.receivedMatchState) {
+                        print("[WatchConnector] Ignoring stale state for current match")
                         return
                     }
                     self.receivedMatchState = state
                 }
-            }
-        }
-
-        if let command = payload[AppConstants.WatchMessage.commandKey] as? String {
-            DispatchQueue.main.async { [weak self] in
-                self?.onCommandReceived?(command)
             }
         }
     }
@@ -160,12 +208,19 @@ extension WatchConnector: WCSessionDelegate {
             guard let self else { return }
             self.isReachable = session.isReachable
 
-            // Flush any messages queued while session was not activated
-            if activationState == .activated && !self.pendingMessages.isEmpty {
-                let messages = self.pendingMessages
-                self.pendingMessages.removeAll()
-                for message in messages {
-                    self.sendMessage(message)
+            if activationState == .activated, let pendingState = self.pendingMatchState {
+                self.pendingMatchState = nil
+                self.sendMatchState(pendingState)
+            }
+
+            if activationState == .activated && !self.pendingControlMessages.isEmpty {
+                let queued = self.pendingControlMessages
+                self.pendingControlMessages.removeAll()
+                for item in queued {
+                    self.sendControlMessage(
+                        item.payload,
+                        updateApplicationContext: item.updateApplicationContext
+                    )
                 }
             }
         }
