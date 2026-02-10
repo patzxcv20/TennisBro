@@ -60,6 +60,7 @@ struct MatchState: Codable, Equatable {
     var winner: Int? = nil // 1 or 2
     var isTiebreak: Bool = false
     var lastScorer: Int? = nil
+    var stateVersion: Int = 0
 
     // Timestamps
     var startTime: Date = Date()

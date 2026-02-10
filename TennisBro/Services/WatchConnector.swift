@@ -15,6 +15,7 @@ final class WatchConnector: NSObject, ObservableObject {
     var onWatchBecameReachable: (() -> Void)?
 
     private var wcSession: WCSession?
+    private var pendingMatchState: MatchState?
 
     override init() {
         super.init()
@@ -34,8 +35,10 @@ final class WatchConnector: NSObject, ObservableObject {
             print("[WatchConnector] No WCSession — WatchConnectivity not supported on this device")
             return
         }
-        guard session.activationState == .activated else {
-            print("[WatchConnector] Session not activated yet (state: \(session.activationState.rawValue))")
+        if session.activationState != .activated {
+            print("[WatchConnector] Session not activated (state: \(session.activationState.rawValue)), queuing and re-activating...")
+            pendingMatchState = state
+            session.activate()
             return
         }
         guard session.isPaired else {
@@ -62,23 +65,54 @@ final class WatchConnector: NSObject, ObservableObject {
             print("[WatchConnector] updateApplicationContext failed: \(error.localizedDescription)")
         }
 
-        // Also try sendMessage for real-time delivery
         if session.isReachable {
+            // Real-time delivery when Watch is reachable
             session.sendMessage(message, replyHandler: nil) { error in
                 print("[WatchConnector] sendMessage failed: \(error.localizedDescription)")
+                // Fall back to transferUserInfo on failure
+                session.transferUserInfo(message)
             }
+        } else {
+            // Queue for delivery when Watch becomes reachable
+            session.transferUserInfo(message)
         }
     }
 
+    /// Re-activate session if needed (e.g., after long idle/suspend).
+    func ensureActivated() {
+        guard let session = wcSession else { return }
+        if session.activationState != .activated {
+            session.activate()
+        }
+    }
+
+    /// Clears all callback closures to prevent retain cycles when the scoreboard is dismissed.
+    func clearCallbacks() {
+        onScorePointReceived = nil
+        onSubtractPointReceived = nil
+        onFitnessDataReceived = nil
+        onRequestStateReceived = nil
+        onWatchBecameReachable = nil
+    }
+
     func sendCommand(_ command: String) {
-        guard let session = wcSession, session.activationState == .activated else { return }
+        guard let session = wcSession else { return }
+
+        if session.activationState != .activated {
+            print("[WatchConnector] sendCommand: session not activated, re-activating...")
+            session.activate()
+            return
+        }
 
         let message: [String: Any] = [
             AppConstants.WatchMessage.commandKey: command
         ]
 
         if session.isReachable {
-            session.sendMessage(message, replyHandler: nil, errorHandler: nil)
+            session.sendMessage(message, replyHandler: nil) { error in
+                print("[WatchConnector] sendCommand failed: \(error.localizedDescription)")
+                session.transferUserInfo(message)
+            }
         } else {
             session.transferUserInfo(message)
         }
@@ -91,7 +125,13 @@ extension WatchConnector: WCSessionDelegate {
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?) {
         DispatchQueue.main.async { [weak self] in
-            self?.isWatchReachable = session.isReachable
+            guard let self else { return }
+            self.isWatchReachable = session.isReachable
+
+            if activationState == .activated, let pending = self.pendingMatchState {
+                self.pendingMatchState = nil
+                self.sendMatchState(pending)
+            }
         }
     }
 

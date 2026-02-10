@@ -9,6 +9,8 @@ struct ScoreboardView: View {
 
     @State private var showEndConfirm = false
     @State private var subtractPlayer: Int? = nil
+    @State private var waitingForFitness = false
+    @State private var fitnessTimeoutTask: Task<Void, Never>?
 
     init(initialState: MatchState) {
         _viewModel = StateObject(wrappedValue: MatchViewModel(state: initialState))
@@ -102,6 +104,10 @@ struct ScoreboardView: View {
             watchConnector.onWatchBecameReachable = {
                 watchConnector.sendMatchState(viewModel.state)
             }
+        }
+        .onDisappear {
+            watchConnector.clearCallbacks()
+            fitnessTimeoutTask?.cancel()
         }
         .onChange(of: multipeerService.receivedData) { _, data in
             if let data, let state = MatchState.fromData(data) {
@@ -312,16 +318,33 @@ struct ScoreboardView: View {
         // Tell Watch to send fitness data back before we save
         watchConnector.sendCommand(AppConstants.WatchMessage.endMatchCommand)
         multipeerService.disconnect()
+        waitingForFitness = true
 
-        // Wait briefly for Watch fitness data to arrive, then save
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            var finalState = viewModel.state
-            if finalState.endTime == nil {
-                finalState.endTime = Date()
-            }
-            let match = Match(from: finalState)
-            modelContext.insert(match)
-            dismiss()
+        // Listen for fitness data arrival
+        watchConnector.onFitnessDataReceived = { calories, avgHR, maxHR in
+            viewModel.updateFitness(calories: calories, avgHeartRate: avgHR, maxHeartRate: maxHR)
+            guard waitingForFitness else { return }
+            waitingForFitness = false
+            fitnessTimeoutTask?.cancel()
+            saveAndDismiss()
         }
+
+        // Safety net: save after 5 seconds even if fitness data doesn't arrive
+        fitnessTimeoutTask = Task {
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, waitingForFitness else { return }
+            waitingForFitness = false
+            saveAndDismiss()
+        }
+    }
+
+    private func saveAndDismiss() {
+        var finalState = viewModel.state
+        if finalState.endTime == nil {
+            finalState.endTime = Date()
+        }
+        let match = Match(from: finalState)
+        modelContext.insert(match)
+        dismiss()
     }
 }

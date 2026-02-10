@@ -6,6 +6,7 @@ struct TennisBroApp: App {
     @StateObject private var multipeerService = MultipeerService()
     @StateObject private var watchConnector = WatchConnector()
     @AppStorage("playerName") private var playerName = ""
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -18,5 +19,10 @@ struct TennisBroApp: App {
             }
         }
         .modelContainer(for: [Match.self, Player.self])
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                watchConnector.ensureActivated()
+            }
+        }
     }
 }

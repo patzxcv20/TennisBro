@@ -16,6 +16,7 @@ final class WatchMatchViewModel: ObservableObject {
     private let workoutService: WorkoutService
     private var cancellables = Set<AnyCancellable>()
     private var maxHeartRate: Double = 0
+    private var disconnectTask: Task<Void, Never>?
 
     init() {
         self.watchConnector = WatchConnector()
@@ -44,8 +45,17 @@ final class WatchMatchViewModel: ObservableObject {
             .sink { [weak self] reachable in
                 guard let self else { return }
                 if !reachable && self.matchState != nil && !self.showMatchSummary {
-                    self.showDisconnected = true
-                    self.stopWorkout()
+                    // Debounce: wait 15 seconds before treating as disconnected
+                    self.disconnectTask = Task { [weak self] in
+                        try? await Task.sleep(for: .seconds(15))
+                        guard !Task.isCancelled, let self else { return }
+                        self.showDisconnected = true
+                        self.stopWorkout()
+                    }
+                } else {
+                    // Reconnected or no active match — cancel pending disconnect
+                    self.disconnectTask?.cancel()
+                    self.disconnectTask = nil
                 }
             }
             .store(in: &cancellables)
@@ -109,7 +119,7 @@ final class WatchMatchViewModel: ObservableObject {
 
     /// Re-check for any match state missed while the app was suspended.
     func checkForMissedUpdates() {
-        watchConnector.checkForMissedContext()
+        watchConnector.checkForMissedContext(hasActiveMatch: matchState != nil)
     }
 
     // MARK: - Subtract Point

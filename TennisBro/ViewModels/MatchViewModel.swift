@@ -31,6 +31,7 @@ class MatchViewModel: ObservableObject {
         previousState = state
         state = ScoreEngine.scorePoint(for: player, state: state)
         state.lastScorer = player
+        state.stateVersion += 1
         syncState()
     }
 
@@ -38,6 +39,7 @@ class MatchViewModel: ObservableObject {
         guard canSubtract(for: player), let previous = previousState else { return }
         state = previous
         previousState = nil
+        state.stateVersion += 1
         syncState()
     }
 

@@ -14,6 +14,7 @@ final class WatchConnector: NSObject, ObservableObject {
     // MARK: - Private Properties
 
     private var session: WCSession
+    private var pendingMessages: [[String: Any]] = []
 
     // MARK: - Init
 
@@ -75,26 +76,25 @@ final class WatchConnector: NSObject, ObservableObject {
 
     private func sendMessage(_ message: [String: Any]) {
         guard session.activationState == .activated else {
-            // Fall back to transferUserInfo if session is not active
-            session.transferUserInfo(message)
+            print("[WatchConnector] Session not activated, queuing message and re-activating...")
+            pendingMessages.append(message)
+            session.activate()
             return
         }
 
         if session.isReachable {
-            session.sendMessage(message, replyHandler: nil) { error in
+            session.sendMessage(message, replyHandler: nil) { [weak self] error in
                 print("[WatchConnector] Send message error: \(error.localizedDescription)")
-                // Fall back to transferUserInfo on failure
-                self.session.transferUserInfo(message)
+                self?.session.transferUserInfo(message)
             }
         } else {
-            // Phone is not reachable; queue the message via user info transfer
             session.transferUserInfo(message)
         }
     }
 
     /// Re-check application context for any state updates received while suspended.
     /// Also re-activates the session if needed and requests fresh state from iPhone.
-    func checkForMissedContext() {
+    func checkForMissedContext(hasActiveMatch: Bool) {
         if session.activationState != .activated {
             session.activate()
         }
@@ -104,8 +104,10 @@ final class WatchConnector: NSObject, ObservableObject {
             processReceivedPayload(context)
         }
 
-        // Ask iPhone to re-send the latest match state
-        sendCommand(AppConstants.WatchMessage.requestStateCommand)
+        // Only request state from iPhone if we have an active match
+        if hasActiveMatch {
+            sendCommand(AppConstants.WatchMessage.requestStateCommand)
+        }
     }
 
     // MARK: - Decode Helpers
@@ -118,15 +120,22 @@ final class WatchConnector: NSObject, ObservableObject {
     private func processReceivedPayload(_ payload: [String: Any]) {
         if let matchData = payload[AppConstants.WatchMessage.matchStateKey] {
             if let state = decodeMatchState(from: matchData) {
-                DispatchQueue.main.async {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    // Only accept state with equal or higher version to avoid stale overwrites
+                    if let current = self.receivedMatchState,
+                       state.stateVersion < current.stateVersion {
+                        print("[WatchConnector] Ignoring stale state (v\(state.stateVersion) < v\(current.stateVersion))")
+                        return
+                    }
                     self.receivedMatchState = state
                 }
             }
         }
 
         if let command = payload[AppConstants.WatchMessage.commandKey] as? String {
-            DispatchQueue.main.async {
-                self.onCommandReceived?(command)
+            DispatchQueue.main.async { [weak self] in
+                self?.onCommandReceived?(command)
             }
         }
     }
@@ -147,8 +156,18 @@ extension WatchConnector: WCSessionDelegate {
             print("[WatchConnector] Session activated with state: \(activationState.rawValue)")
         }
 
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
             self.isReachable = session.isReachable
+
+            // Flush any messages queued while session was not activated
+            if activationState == .activated && !self.pendingMessages.isEmpty {
+                let messages = self.pendingMessages
+                self.pendingMessages.removeAll()
+                for message in messages {
+                    self.sendMessage(message)
+                }
+            }
         }
 
         // Check for any application context that arrived while we were suspended
@@ -159,8 +178,8 @@ extension WatchConnector: WCSessionDelegate {
     }
 
     func sessionReachabilityDidChange(_ session: WCSession) {
-        DispatchQueue.main.async {
-            self.isReachable = session.isReachable
+        DispatchQueue.main.async { [weak self] in
+            self?.isReachable = session.isReachable
         }
     }
 
