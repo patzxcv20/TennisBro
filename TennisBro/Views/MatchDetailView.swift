@@ -1,7 +1,11 @@
 import SwiftUI
+import PhotosUI
 
 struct MatchDetailView: View {
     let match: Match
+
+    @State private var showPhotoPicker = false
+    @State private var selectedPhotoItem: PhotosPickerItem?
 
     var body: some View {
         ScrollView {
@@ -94,11 +98,51 @@ struct MatchDetailView: View {
                     }
                     .padding(.horizontal)
                 }
+
+                // Share to Instagram Story
+                Button {
+                    showPhotoPicker = true
+                } label: {
+                    Label("Share to Instagram Story", systemImage: "camera.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(
+                            LinearGradient(
+                                colors: [.purple, .pink, .orange],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                }
+                .padding(.horizontal)
             }
             .padding(.bottom, 24)
         }
         .navigationTitle("Match Detail")
         .navigationBarTitleDisplayMode(.inline)
+        .photosPicker(isPresented: $showPhotoPicker, selection: $selectedPhotoItem, matching: .images)
+        .onChange(of: selectedPhotoItem) { _, newItem in
+            guard let newItem else { return }
+            Task {
+                await shareToInstagram(item: newItem)
+                selectedPhotoItem = nil
+            }
+        }
+    }
+
+    private func shareToInstagram(item: PhotosPickerItem) async {
+        guard let data = try? await item.loadTransferable(type: Data.self),
+              let bgImage = UIImage(data: data) else { return }
+
+        let stickerView = MatchStatsStickerView(match: match)
+        let renderer = ImageRenderer(content: stickerView)
+        renderer.scale = 3
+        guard let stickerImage = renderer.uiImage else { return }
+
+        InstagramStoryService.share(backgroundImage: bgImage, stickerImage: stickerImage)
     }
 
     private func infoCard(icon: String, title: String, value: String, color: Color = .green) -> some View {

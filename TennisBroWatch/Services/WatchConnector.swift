@@ -93,12 +93,19 @@ final class WatchConnector: NSObject, ObservableObject {
     }
 
     /// Re-check application context for any state updates received while suspended.
+    /// Also re-activates the session if needed and requests fresh state from iPhone.
     func checkForMissedContext() {
-        guard session.activationState == .activated else { return }
+        if session.activationState != .activated {
+            session.activate()
+        }
+
         let context = session.receivedApplicationContext
         if !context.isEmpty {
             processReceivedPayload(context)
         }
+
+        // Ask iPhone to re-send the latest match state
+        sendCommand(AppConstants.WatchMessage.requestStateCommand)
     }
 
     // MARK: - Decode Helpers

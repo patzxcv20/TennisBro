@@ -35,7 +35,8 @@ Code compiled into both targets:
   - **MultipeerService** — MCNearbyServiceAdvertiser/Browser for peer-to-peer iPhone discovery (service type: `tennisbro-match`).
   - **WatchConnector (iOS)** — Sends match state to Watch; receives score commands and fitness data back.
   - **HealthService** — HealthKit queries (less used; Watch provides fitness data directly).
-- **Views**: `NameSetupView` (first-launch player name entry), `HomeView`, `MatchSetupView`, `NearbyPlayersView` (peer discovery), `MatchConfirmView` (pre-match settings like serve), `ScoreboardView` (live scoring), `MatchHistoryView`, `MatchDetailView` (past match details).
+  - **InstagramStoryService** — Shares match results to Instagram Stories via `instagram-stories://share` URL scheme and `UIPasteboard`. Requires Facebook App ID.
+- **Views**: `NameSetupView` (first-launch player name entry), `HomeView`, `MatchSetupView`, `NearbyPlayersView` (peer discovery), `MatchConfirmView` (pre-match settings like serve), `ScoreboardView` (live scoring), `MatchHistoryView`, `MatchDetailView` (past match details + Instagram Story sharing), `MatchStatsStickerView` (semi-transparent sticker overlay rendered via `ImageRenderer` for Instagram Stories).
 
 ### watchOS App (`TennisBroWatch/`)
 - **WatchMatchViewModel** — Receives match state from iPhone, can score points locally (sends commands back to iPhone), integrates with WorkoutService.
@@ -48,11 +49,15 @@ Code compiled into both targets:
 2. Watch scores point → sends command to iPhone
 3. iPhone runs `ScoreEngine`, updates state → sends updated `MatchState` back to Watch
 4. Match ends → Watch sends fitness data (calories, HR) → iPhone saves to SwiftData
+5. iPhone app killed → Watch detects via `sessionReachabilityDidChange` → cancels match and shows disconnection alert
 
-Communication uses `sendMessage()` with `transferUserInfo()` fallback and `updateApplicationContext()` for latest state.
+**iPhone → Watch (match state):** Always calls `updateApplicationContext()` to persist latest state, plus `sendMessage()` for real-time delivery when Watch is reachable. Watch re-checks `receivedApplicationContext` on session activation and on `scenePhase` returning to `.active` to recover state after long idle/suspend.
+
+**Watch → iPhone (commands, fitness):** Uses `sendMessage()` with `transferUserInfo()` fallback.
 
 ## Key Conventions
 - Deployment targets: iOS 17.0, watchOS 10.0
 - All ViewModels are `@MainActor ObservableObject`
-- No external dependencies — only native Apple frameworks (SwiftUI, SwiftData, WatchConnectivity, MultipeerConnectivity, HealthKit, Combine)
+- No external dependencies — only native Apple frameworks (SwiftUI, SwiftData, WatchConnectivity, MultipeerConnectivity, HealthKit, PhotosUI, Combine)
 - Scoring logic changes go in `ScoreEngine`; never duplicate scoring rules in ViewModels or Views
+- `TennisBro/Info.plist` contains `LSApplicationQueriesSchemes` for Instagram URL scheme; merged with auto-generated plist via `GENERATE_INFOPLIST_FILE = YES`

@@ -23,6 +23,8 @@
 		A100000013 /* MultipeerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000013 /* MultipeerService.swift */; };
 		A100000014 /* WatchConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000014 /* WatchConnector.swift */; };
 		A100000015 /* HealthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000015 /* HealthService.swift */; };
+		A100000026 /* InstagramStoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000026 /* InstagramStoryService.swift */; };
+		A100000027 /* MatchStatsStickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000027 /* MatchStatsStickerView.swift */; };
 		A100000016 /* Match.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000016 /* Match.swift */; };
 		A100000017 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000017 /* Player.swift */; };
 		A100000018 /* TennisScoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000018 /* TennisScoring.swift */; };
@@ -80,6 +82,9 @@
 		B100000013 /* MultipeerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipeerService.swift; sourceTree = "<group>"; };
 		B100000014 /* WatchConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnector.swift; sourceTree = "<group>"; };
 		B100000015 /* HealthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthService.swift; sourceTree = "<group>"; };
+		B100000026 /* InstagramStoryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramStoryService.swift; sourceTree = "<group>"; };
+		B100000027 /* MatchStatsStickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchStatsStickerView.swift; sourceTree = "<group>"; };
+		B100000028 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B100000016 /* Match.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Match.swift; sourceTree = "<group>"; };
 		B100000017 /* Player.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
 		B100000018 /* TennisScoring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TennisScoring.swift; sourceTree = "<group>"; };
@@ -131,6 +136,7 @@
 		D100000000 /* TennisBro */ = {
 			isa = PBXGroup;
 			children = (
+				B100000028 /* Info.plist */,
 				B100000030 /* TennisBro.entitlements */,
 				B100000025 /* Assets.xcassets */,
 				B100000001 /* TennisBroApp.swift */,
@@ -162,6 +168,7 @@
 				B100000006 /* ScoreboardView.swift */,
 				B100000008 /* MatchHistoryView.swift */,
 				B100000009 /* MatchDetailView.swift */,
+				B100000027 /* MatchStatsStickerView.swift */,
 				B100000024 /* NameSetupView.swift */,
 			);
 			path = Views;
@@ -182,6 +189,7 @@
 				B100000013 /* MultipeerService.swift */,
 				B100000014 /* WatchConnector.swift */,
 				B100000015 /* HealthService.swift */,
+				B100000026 /* InstagramStoryService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -372,6 +380,8 @@
 				A100000021 /* MatchState.swift in Sources */,
 				A100000022 /* Constants.swift in Sources */,
 				A100000024 /* NameSetupView.swift in Sources */,
+				A100000026 /* InstagramStoryService.swift in Sources */,
+				A100000027 /* MatchStatsStickerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -505,6 +515,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TennisBro/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = TennisBro;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "TennisBro needs access to your health data to show match fitness summaries.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "TennisBro needs access to save workout data.";
@@ -540,6 +551,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TennisBro/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = TennisBro;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "TennisBro needs access to your health data to show match fitness summaries.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "TennisBro needs access to save workout data.";

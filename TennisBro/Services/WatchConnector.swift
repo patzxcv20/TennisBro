@@ -11,6 +11,8 @@ final class WatchConnector: NSObject, ObservableObject {
     var onScorePointReceived: ((Int) -> Void)?
     var onSubtractPointReceived: ((Int) -> Void)?
     var onFitnessDataReceived: ((Double, Double, Double) -> Void)?
+    var onRequestStateReceived: (() -> Void)?
+    var onWatchBecameReachable: (() -> Void)?
 
     private var wcSession: WCSession?
 
@@ -100,8 +102,14 @@ extension WatchConnector: WCSessionDelegate {
     }
 
     func sessionReachabilityDidChange(_ session: WCSession) {
+        let reachable = session.isReachable
         DispatchQueue.main.async { [weak self] in
-            self?.isWatchReachable = session.isReachable
+            guard let self else { return }
+            let wasReachable = self.isWatchReachable
+            self.isWatchReachable = reachable
+            if !wasReachable && reachable {
+                self.onWatchBecameReachable?()
+            }
         }
     }
 
@@ -129,7 +137,9 @@ extension WatchConnector: WCSessionDelegate {
             // Handle commands from watch
             if let command = dict[AppConstants.WatchMessage.commandKey] as? String {
                 self.lastReceivedCommand = command
-                if command == AppConstants.WatchMessage.scorePointCommand,
+                if command == AppConstants.WatchMessage.requestStateCommand {
+                    self.onRequestStateReceived?()
+                } else if command == AppConstants.WatchMessage.scorePointCommand,
                    let player = dict["player"] as? Int {
                     self.lastReceivedPlayer = player
                     self.onScorePointReceived?(player)

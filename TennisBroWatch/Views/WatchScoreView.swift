@@ -8,7 +8,11 @@ struct WatchScoreView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 6) {
-                if let match = viewModel.matchState {
+                if viewModel.showMatchSummary, let match = viewModel.matchState {
+                    // MARK: - Match Summary
+                    matchSummaryView(match: match)
+
+                } else if let match = viewModel.matchState {
                     // MARK: - Set Scores
                     HStack(spacing: 4) {
                         Text("")
@@ -159,7 +163,15 @@ struct WatchScoreView: View {
         .onChange(of: viewModel.matchState?.isMatchOver) { _, isOver in
             if isOver == true {
                 viewModel.sendFitnessToPhone()
+                viewModel.showMatchSummary = true
             }
+        }
+        .alert("Disconnected", isPresented: $viewModel.showDisconnected) {
+            Button("OK") {
+                viewModel.dismissDisconnected()
+            }
+        } message: {
+            Text("iPhone app was closed. Match has been cancelled.")
         }
     }
 
@@ -169,6 +181,61 @@ struct WatchScoreView: View {
             ? (viewModel.matchState?.player1.name ?? "P1")
             : (viewModel.matchState?.player2.name ?? "P2")
         return "Subtract point from \(name)?"
+    }
+
+    // MARK: - Match Summary
+
+    @ViewBuilder
+    private func matchSummaryView(match: MatchState) -> some View {
+        VStack(spacing: 8) {
+            let winnerName = match.winner == 1 ? match.player1.name : match.player2.name
+            Text("\(winnerName) Wins!")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(.yellow)
+
+            // Set scores
+            let setScores = (0..<match.gamesPlayer1.count).map { i in
+                "\(match.gamesPlayer1[i])-\(match.gamesPlayer2[i])"
+            }.joined(separator: "  ")
+            Text(setScores)
+                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+
+            Divider()
+
+            // Fitness data
+            VStack(spacing: 4) {
+                HStack {
+                    Image(systemName: "clock")
+                        .font(.system(size: 11))
+                    Text(viewModel.duration)
+                        .font(.system(size: 12))
+                    Spacer()
+                }
+                HStack {
+                    Image(systemName: "flame.fill")
+                        .font(.system(size: 11))
+                        .foregroundColor(.orange)
+                    Text(String(format: "%.0f cal", viewModel.calories))
+                        .font(.system(size: 12))
+                    Spacer()
+                }
+                HStack {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 11))
+                        .foregroundColor(.red)
+                    Text(String(format: "%.0f bpm", viewModel.heartRate))
+                        .font(.system(size: 12))
+                    Spacer()
+                }
+            }
+
+            Button("Done") {
+                viewModel.dismissSummary()
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.blue)
+        }
+        .padding(.top, 4)
     }
 
     // MARK: - Player Row

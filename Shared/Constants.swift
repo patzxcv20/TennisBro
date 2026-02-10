@@ -19,6 +19,7 @@ enum AppConstants {
         static let startMatchCommand = "startMatch"
         static let endMatchCommand = "endMatch"
         static let subtractPointCommand = "subtractPoint"
+        static let requestStateCommand = "requestState"
         static let fitnessDataKey = "fitnessData"
     }
 }

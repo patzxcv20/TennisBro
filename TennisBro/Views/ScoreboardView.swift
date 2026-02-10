@@ -96,6 +96,12 @@ struct ScoreboardView: View {
             watchConnector.onFitnessDataReceived = { calories, avgHR, maxHR in
                 viewModel.updateFitness(calories: calories, avgHeartRate: avgHR, maxHeartRate: maxHR)
             }
+            watchConnector.onRequestStateReceived = {
+                watchConnector.sendMatchState(viewModel.state)
+            }
+            watchConnector.onWatchBecameReachable = {
+                watchConnector.sendMatchState(viewModel.state)
+            }
         }
         .onChange(of: multipeerService.receivedData) { _, data in
             if let data, let state = MatchState.fromData(data) {

@@ -9,6 +9,8 @@ final class WatchMatchViewModel: ObservableObject {
     @Published var calories: Double = 0
     @Published var duration: String = "00:00"
     @Published var isWorkoutActive: Bool = false
+    @Published var showMatchSummary: Bool = false
+    @Published var showDisconnected: Bool = false
 
     private let watchConnector: WatchConnector
     private let workoutService: WorkoutService
@@ -26,15 +28,27 @@ final class WatchMatchViewModel: ObservableObject {
             guard let self else { return }
             if command == AppConstants.WatchMessage.endMatchCommand {
                 self.sendFitnessToPhone()
+                self.showMatchSummary = true
                 self.stopWorkout()
             }
         }
 
         watchConnector.$receivedMatchState
             .compactMap { $0 }
-            .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .assign(to: &$matchState)
+
+        watchConnector.$isReachable
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] reachable in
+                guard let self else { return }
+                if !reachable && self.matchState != nil && !self.showMatchSummary {
+                    self.showDisconnected = true
+                    self.stopWorkout()
+                }
+            }
+            .store(in: &cancellables)
 
         workoutService.$heartRate
             .removeDuplicates()
@@ -102,6 +116,18 @@ final class WatchMatchViewModel: ObservableObject {
 
     func sendSubtractPoint(for player: Int) {
         watchConnector.sendSubtractPoint(player: player)
+    }
+
+    // MARK: - Summary
+
+    func dismissSummary() {
+        matchState = nil
+        showMatchSummary = false
+    }
+
+    func dismissDisconnected() {
+        matchState = nil
+        showDisconnected = false
     }
 
     // MARK: - Fitness
