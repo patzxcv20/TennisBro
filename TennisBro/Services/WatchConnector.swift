@@ -1,5 +1,8 @@
 import Foundation
 import WatchConnectivity
+import os
+
+private let log = Logger(subsystem: "com.mac.TennisBro", category: "WatchConnector")
 
 final class WatchConnector: NSObject, ObservableObject {
 
@@ -40,25 +43,25 @@ final class WatchConnector: NSObject, ObservableObject {
 
     func sendMatchState(_ state: MatchState) {
         guard let session = wcSession else {
-            print("[WatchConnector] No WCSession — WatchConnectivity not supported on this device")
+            log.error("No WCSession — WatchConnectivity not supported")
             return
         }
         if session.activationState != .activated {
-            print("[WatchConnector] Session not activated (state: \(session.activationState.rawValue)), queuing and re-activating...")
+            log.warning("Session not activated (state: \(session.activationState.rawValue)), queuing and re-activating")
             pendingMatchState = state
             session.activate()
             return
         }
         guard session.isPaired else {
-            print("[WatchConnector] No Apple Watch paired")
+            log.warning("No Apple Watch paired")
             return
         }
         guard session.isWatchAppInstalled else {
-            print("[WatchConnector] Watch app not installed")
+            log.warning("Watch app not installed")
             return
         }
         guard let data = state.toData() else {
-            print("[WatchConnector] Failed to encode match state")
+            log.error("Failed to encode match state")
             return
         }
 
@@ -66,22 +69,29 @@ final class WatchConnector: NSObject, ObservableObject {
             AppConstants.WatchMessage.matchStateKey: data
         ]
 
+        let score = "\(state.player1PointDisplay)-\(state.player2PointDisplay)"
+        let games = state.gamesPlayer1.indices.map { "\(state.gamesPlayer1[$0])-\(state.gamesPlayer2[$0])" }.joined(separator: " ")
+        let status = state.isMatchOver ? "MATCH OVER" : "in progress"
+        log.info("📤 Sending state: \(games) (\(score)) [\(status)] v\(state.stateVersion) reachable=\(session.isReachable)")
+
         // Always update application context so Watch gets latest state on wake
         do {
             try session.updateApplicationContext(message)
+            log.debug("applicationContext updated OK")
         } catch {
-            print("[WatchConnector] updateApplicationContext failed: \(error.localizedDescription)")
+            log.error("applicationContext FAILED: \(error.localizedDescription)")
         }
 
         if session.isReachable {
             // Real-time delivery when Watch is reachable
             session.sendMessage(message, replyHandler: nil) { error in
-                print("[WatchConnector] sendMessage failed: \(error.localizedDescription)")
+                log.error("sendMessage FAILED: \(error.localizedDescription)")
             }
         }
     }
 
     func sendClearMatchState() {
+        log.info("📤 Sending clearMatchState command")
         let message: [String: Any] = [
             AppConstants.WatchMessage.commandKey: AppConstants.WatchMessage.clearMatchStateCommand
         ]
@@ -93,6 +103,22 @@ final class WatchConnector: NSObject, ObservableObject {
         guard let session = wcSession else { return }
         if session.activationState != .activated {
             session.activate()
+        }
+    }
+
+    /// Re-check application context for any state updates received while suspended or after process kill.
+    /// Also re-activates the session if needed.
+    func checkForMissedContext() {
+        guard let session = wcSession else { return }
+
+        if session.activationState != .activated {
+            session.activate()
+        }
+
+        let context = session.receivedApplicationContext
+        if !context.isEmpty {
+            log.info("Checking missed context from Watch")
+            handleReceived(context, via: "missedContext")
         }
     }
 
@@ -121,7 +147,7 @@ final class WatchConnector: NSObject, ObservableObject {
         guard let session = wcSession else { return }
 
         if session.activationState != .activated {
-            print("[WatchConnector] sendControlMessage: session not activated, queueing and re-activating...")
+            log.warning("sendControlMessage: session not activated, queueing and re-activating")
             pendingControlMessages.append(
                 PendingControlMessage(
                     payload: message,
@@ -133,11 +159,11 @@ final class WatchConnector: NSObject, ObservableObject {
         }
 
         guard session.isPaired else {
-            print("[WatchConnector] sendControlMessage: no Apple Watch paired")
+            log.warning("sendControlMessage: no Apple Watch paired")
             return
         }
         guard session.isWatchAppInstalled else {
-            print("[WatchConnector] sendControlMessage: watch app not installed")
+            log.warning("sendControlMessage: watch app not installed")
             return
         }
 
@@ -145,13 +171,13 @@ final class WatchConnector: NSObject, ObservableObject {
             do {
                 try session.updateApplicationContext(message)
             } catch {
-                print("[WatchConnector] updateApplicationContext (control) failed: \(error.localizedDescription)")
+                log.error("updateApplicationContext (control) FAILED: \(error.localizedDescription)")
             }
         }
 
         if session.isReachable {
             session.sendMessage(message, replyHandler: nil) { error in
-                print("[WatchConnector] sendControlMessage failed: \(error.localizedDescription)")
+                log.error("sendControlMessage FAILED: \(error.localizedDescription)")
                 session.transferUserInfo(message)
             }
         } else {
@@ -165,6 +191,12 @@ final class WatchConnector: NSObject, ObservableObject {
 extension WatchConnector: WCSessionDelegate {
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?) {
+        if let error {
+            log.error("Activation failed: \(error.localizedDescription)")
+        } else {
+            log.info("Session activated (state: \(activationState.rawValue))")
+        }
+
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.isWatchReachable = session.isReachable
@@ -185,6 +217,12 @@ extension WatchConnector: WCSessionDelegate {
                 }
             }
         }
+
+        // Check for any application context that arrived while process was killed/suspended
+        let context = session.receivedApplicationContext
+        if !context.isEmpty {
+            handleReceived(context, via: "activationContext")
+        }
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -195,6 +233,7 @@ extension WatchConnector: WCSessionDelegate {
 
     func sessionReachabilityDidChange(_ session: WCSession) {
         let reachable = session.isReachable
+        log.info("Reachability changed: \(reachable)")
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             let wasReachable = self.isWatchReachable
@@ -206,28 +245,29 @@ extension WatchConnector: WCSessionDelegate {
     }
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
-        handleReceived(message)
+        handleReceived(message, via: "sendMessage")
     }
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
-        handleReceived(message)
+        handleReceived(message, via: "sendMessage")
         replyHandler(["status": "ok"])
     }
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
-        handleReceived(userInfo)
+        handleReceived(userInfo, via: "transferUserInfo")
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        handleReceived(applicationContext)
+        handleReceived(applicationContext, via: "applicationContext")
     }
 
-    private func handleReceived(_ dict: [String: Any]) {
+    private func handleReceived(_ dict: [String: Any], via channel: String) {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
 
             // Handle commands from watch
             if let command = dict[AppConstants.WatchMessage.commandKey] as? String {
+                log.info("📥 Received command: \(command) via \(channel)")
                 self.lastReceivedCommand = command
                 if command == AppConstants.WatchMessage.requestStateCommand {
                     self.onRequestStateReceived?()
@@ -236,10 +276,12 @@ extension WatchConnector: WCSessionDelegate {
                     self.onClearMatchStateReceived?()
                 } else if command == AppConstants.WatchMessage.scorePointCommand,
                    let player = dict["player"] as? Int {
+                    log.info("📥 Watch scored point for P\(player)")
                     self.lastReceivedPlayer = player
                     self.onScorePointReceived?(player)
                 } else if command == AppConstants.WatchMessage.subtractPointCommand,
                           let player = dict["player"] as? Int {
+                    log.info("📥 Watch subtracted point for P\(player)")
                     self.onSubtractPointReceived?(player)
                 }
             }
@@ -247,7 +289,10 @@ extension WatchConnector: WCSessionDelegate {
             // Handle match state from watch
             if let data = dict[AppConstants.WatchMessage.matchStateKey] as? Data,
                let state = MatchState.fromData(data) {
-                if StateMergeResolver.shouldAccept(incoming: state, over: self.latestMatchState) {
+                let accepted = StateMergeResolver.shouldAccept(incoming: state, over: self.latestMatchState)
+                let score = "\(state.player1PointDisplay)-\(state.player2PointDisplay)"
+                log.info("📥 Received state v\(state.stateVersion) (\(score)) via \(channel) accepted=\(accepted)")
+                if accepted {
                     self.latestMatchState = state
                     self.onMatchStateReceived?(state)
                 }
@@ -258,6 +303,7 @@ extension WatchConnector: WCSessionDelegate {
                 let calories = fitnessDict["calories"] ?? 0
                 let avgHR = fitnessDict["avgHeartRate"] ?? 0
                 let maxHR = fitnessDict["maxHeartRate"] ?? 0
+                log.info("📥 Received fitness: \(Int(calories))cal, avgHR=\(Int(avgHR)), maxHR=\(Int(maxHR))")
                 self.onFitnessDataReceived?(calories, avgHR, maxHR)
             }
         }

@@ -21,7 +21,7 @@ struct TennisBroApp: App {
         .modelContainer(for: [Match.self, Player.self])
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
-                watchConnector.ensureActivated()
+                watchConnector.checkForMissedContext()
             }
         }
     }

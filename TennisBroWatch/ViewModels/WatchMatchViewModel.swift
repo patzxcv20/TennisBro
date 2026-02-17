@@ -1,5 +1,8 @@
 import Foundation
 import Combine
+import os
+
+private let log = Logger(subsystem: "com.mac.TennisBro.watchkitapp", category: "WatchMatchVM")
 
 @MainActor
 final class WatchMatchViewModel: ObservableObject {
@@ -11,17 +14,24 @@ final class WatchMatchViewModel: ObservableObject {
     @Published var isWorkoutActive: Bool = false
     @Published var showMatchSummary: Bool = false
     @Published var showDisconnected: Bool = false
+    @Published var gestureDetected: Bool = false
+    @Published var isGestureActive: Bool = false
+    @Published var gestureEnabled: Bool = true
 
     private let watchConnector: WatchConnector
     private let workoutService: WorkoutService
+    let motionService: MotionService
     private var cancellables = Set<AnyCancellable>()
     private var maxHeartRate: Double = 0
     private var disconnectTask: Task<Void, Never>?
     private var previousState: MatchState?
+    private var dismissedMatchId: String?
+    private var pendingClear: Bool = false
 
     init() {
         self.watchConnector = WatchConnector()
         self.workoutService = WorkoutService()
+        self.motionService = MotionService()
         setupBindings()
     }
 
@@ -34,7 +44,13 @@ final class WatchMatchViewModel: ObservableObject {
                 self.stopWorkout()
             } else if command == AppConstants.WatchMessage.clearMatchStateCommand {
                 self.showDisconnected = false
-                self.clearCurrentState()
+                if self.showMatchSummary {
+                    // Don't clear yet — user is reading the summary.
+                    // clearCurrentState() will run when they tap "Done".
+                    self.pendingClear = true
+                } else {
+                    self.clearCurrentState()
+                }
             }
         }
 
@@ -42,14 +58,20 @@ final class WatchMatchViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] incoming in
                 guard let self else { return }
+                // Ignore re-delivered state for a match already dismissed
+                if let incoming, incoming.matchId == self.dismissedMatchId {
+                    return
+                }
                 if incoming != nil {
                     self.showDisconnected = false
                 }
                 if incoming?.matchId != self.matchState?.matchId {
                     self.previousState = nil
                     self.showMatchSummary = false
+                    self.dismissedMatchId = nil
                 }
                 self.matchState = incoming
+                self.updateMotionMonitoring()
             }
             .store(in: &cancellables)
 
@@ -106,6 +128,20 @@ final class WatchMatchViewModel: ObservableObject {
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .assign(to: &$isWorkoutActive)
+
+        motionService.$gestureDetected
+            .receive(on: DispatchQueue.main)
+            .assign(to: &$gestureDetected)
+
+        motionService.$isActive
+            .receive(on: DispatchQueue.main)
+            .assign(to: &$isGestureActive)
+
+        motionService.onArmPumpDetected = { [weak self] in
+            guard let self else { return }
+            log.notice("🎾 Arm pump detected → scoring point for P1")
+            self.scorePoint(for: 1)
+        }
     }
 
     // MARK: - Score
@@ -119,6 +155,25 @@ final class WatchMatchViewModel: ObservableObject {
         updated.markUpdated()
         matchState = updated
         watchConnector.sendMatchState(updated)
+        updateMotionMonitoring()
+    }
+
+    // MARK: - Gesture
+
+    func toggleGesture() {
+        gestureEnabled.toggle()
+        updateMotionMonitoring()
+    }
+
+    private func updateMotionMonitoring() {
+        let shouldBeActive = gestureEnabled
+            && matchState != nil
+            && matchState?.isMatchOver != true
+        if shouldBeActive && !motionService.isActive {
+            motionService.start()
+        } else if !shouldBeActive && motionService.isActive {
+            motionService.stop()
+        }
     }
 
     // MARK: - Workout
@@ -156,6 +211,7 @@ final class WatchMatchViewModel: ObservableObject {
     // MARK: - Summary
 
     func dismissSummary() {
+        pendingClear = false
         clearCurrentState()
     }
 
@@ -177,9 +233,12 @@ final class WatchMatchViewModel: ObservableObject {
     private func clearCurrentState() {
         disconnectTask?.cancel()
         disconnectTask = nil
+        pendingClear = false
+        dismissedMatchId = matchState?.matchId
         previousState = nil
         matchState = nil
         showMatchSummary = false
         watchConnector.clearLocalState()
+        updateMotionMonitoring()
     }
 }

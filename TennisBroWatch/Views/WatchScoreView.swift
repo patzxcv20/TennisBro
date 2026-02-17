@@ -96,6 +96,23 @@ struct WatchScoreView: View {
                             .tint(.red)
                             .disabled(match.lastScorer != 2)
                         }
+
+                        // Gesture indicator
+                        Button {
+                            viewModel.toggleGesture()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: viewModel.gestureDetected ? "hand.raised.fill"
+                                      : (viewModel.gestureEnabled ? "figure.tennis" : "figure.tennis"))
+                                    .font(.system(size: 11))
+                                Text(viewModel.gestureDetected ? "Point!"
+                                     : (viewModel.gestureEnabled ? "Pump to score" : "Gesture off"))
+                                    .font(.system(size: 10, weight: .medium))
+                            }
+                            .foregroundColor(viewModel.gestureDetected ? .green
+                                             : (viewModel.gestureEnabled ? .cyan : .gray))
+                        }
+                        .buttonStyle(.plain)
                     } else {
                         Text("\(match.winner == 1 ? match.player1.name : match.player2.name) Wins!")
                             .font(.system(size: 14, weight: .bold))

@@ -23,7 +23,6 @@
 		A100000013 /* MultipeerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000013 /* MultipeerService.swift */; };
 		A100000014 /* WatchConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000014 /* WatchConnector.swift */; };
 		A100000015 /* HealthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000015 /* HealthService.swift */; };
-		A100000026 /* InstagramStoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000026 /* InstagramStoryService.swift */; };
 		A100000027 /* MatchStatsStickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000027 /* MatchStatsStickerView.swift */; };
 		A100000016 /* Match.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000016 /* Match.swift */; };
 		A100000017 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000017 /* Player.swift */; };
@@ -38,6 +37,7 @@
 		A200000005 /* WatchMatchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000005 /* WatchMatchViewModel.swift */; };
 		A200000006 /* WatchConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000006 /* WatchConnector.swift */; };
 		A200000007 /* WorkoutService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000007 /* WorkoutService.swift */; };
+		A200000008 /* MotionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000008 /* MotionService.swift */; };
 		A200000020 /* ScoreEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000020 /* ScoreEngine.swift */; };
 		A200000021 /* MatchState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000021 /* MatchState.swift */; };
 		A200000022 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000022 /* Constants.swift */; };
@@ -84,7 +84,6 @@
 		B100000013 /* MultipeerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipeerService.swift; sourceTree = "<group>"; };
 		B100000014 /* WatchConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnector.swift; sourceTree = "<group>"; };
 		B100000015 /* HealthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthService.swift; sourceTree = "<group>"; };
-		B100000026 /* InstagramStoryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramStoryService.swift; sourceTree = "<group>"; };
 		B100000027 /* MatchStatsStickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchStatsStickerView.swift; sourceTree = "<group>"; };
 		B100000028 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B100000016 /* Match.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Match.swift; sourceTree = "<group>"; };
@@ -100,6 +99,7 @@
 		B200000005 /* WatchMatchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchMatchViewModel.swift; sourceTree = "<group>"; };
 		B200000006 /* WatchConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnector.swift; sourceTree = "<group>"; };
 		B200000007 /* WorkoutService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutService.swift; sourceTree = "<group>"; };
+		B200000008 /* MotionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionService.swift; sourceTree = "<group>"; };
 		B100000025 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B200000025 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B100000030 /* TennisBro.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TennisBro.entitlements; sourceTree = "<group>"; };
@@ -192,7 +192,6 @@
 				B100000013 /* MultipeerService.swift */,
 				B100000014 /* WatchConnector.swift */,
 				B100000015 /* HealthService.swift */,
-				B100000026 /* InstagramStoryService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -232,6 +231,7 @@
 			children = (
 				B200000006 /* WatchConnector.swift */,
 				B200000007 /* WorkoutService.swift */,
+				B200000008 /* MotionService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -385,7 +385,6 @@
 				A100000022 /* Constants.swift in Sources */,
 				A100000031 /* StateMergeResolver.swift in Sources */,
 				A100000024 /* NameSetupView.swift in Sources */,
-				A100000026 /* InstagramStoryService.swift in Sources */,
 				A100000027 /* MatchStatsStickerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -400,6 +399,7 @@
 				A200000005 /* WatchMatchViewModel.swift in Sources */,
 				A200000006 /* WatchConnector.swift in Sources */,
 				A200000007 /* WorkoutService.swift in Sources */,
+				A200000008 /* MotionService.swift in Sources */,
 				A200000020 /* ScoreEngine.swift in Sources */,
 				A200000021 /* MatchState.swift in Sources */,
 				A200000022 /* Constants.swift in Sources */,

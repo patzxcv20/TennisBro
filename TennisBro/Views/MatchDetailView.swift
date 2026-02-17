@@ -1,11 +1,15 @@
 import SwiftUI
 import PhotosUI
+import Photos
 
 struct MatchDetailView: View {
     let match: Match
 
     @State private var showPhotoPicker = false
     @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showSaveSuccess = false
+    @State private var showSaveError = false
+    @State private var isSaving = false
 
     var body: some View {
         ScrollView {
@@ -99,17 +103,17 @@ struct MatchDetailView: View {
                     .padding(.horizontal)
                 }
 
-                // Share to Instagram Story
+                // Save with Watermark
                 Button {
                     showPhotoPicker = true
                 } label: {
-                    Label("Share to Instagram Story", systemImage: "camera.fill")
+                    Label("Save with Watermark", systemImage: "photo.badge.arrow.down.fill")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(
                             LinearGradient(
-                                colors: [.purple, .pink, .orange],
+                                colors: [.green, .teal],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )
@@ -117,6 +121,7 @@ struct MatchDetailView: View {
                         .foregroundStyle(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
+                .disabled(isSaving)
                 .padding(.horizontal)
             }
             .padding(.bottom, 24)
@@ -127,22 +132,63 @@ struct MatchDetailView: View {
         .onChange(of: selectedPhotoItem) { _, newItem in
             guard let newItem else { return }
             Task {
-                await shareToInstagram(item: newItem)
+                await saveWithWatermark(item: newItem)
                 selectedPhotoItem = nil
             }
         }
+        .alert("Saved!", isPresented: $showSaveSuccess) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Photo with match stats has been saved to your Camera Roll.")
+        }
+        .alert("Save Failed", isPresented: $showSaveError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Could not save the photo. Please check that TennisBro has permission to access your photo library.")
+        }
     }
 
-    private func shareToInstagram(item: PhotosPickerItem) async {
+    private func saveWithWatermark(item: PhotosPickerItem) async {
+        isSaving = true
+        defer { isSaving = false }
+
         guard let data = try? await item.loadTransferable(type: Data.self),
-              let bgImage = UIImage(data: data) else { return }
+              let bgImage = UIImage(data: data) else {
+            showSaveError = true
+            return
+        }
 
         let stickerView = MatchStatsStickerView(match: match)
         let renderer = ImageRenderer(content: stickerView)
         renderer.scale = 3
-        guard let stickerImage = renderer.uiImage else { return }
+        guard let stickerImage = renderer.uiImage else {
+            showSaveError = true
+            return
+        }
 
-        InstagramStoryService.share(backgroundImage: bgImage, stickerImage: stickerImage)
+        // Composite sticker on top of background image
+        let bgSize = bgImage.size
+        let uiRenderer = UIGraphicsImageRenderer(size: bgSize)
+        let composited = uiRenderer.image { _ in
+            bgImage.draw(in: CGRect(origin: .zero, size: bgSize))
+
+            let stickerSize = stickerImage.size
+            let scale = min(bgSize.width * 0.85 / stickerSize.width, 1.0)
+            let scaledW = stickerSize.width * scale
+            let scaledH = stickerSize.height * scale
+            let x = (bgSize.width - scaledW) / 2
+            let y = bgSize.height - scaledH - bgSize.height * 0.05
+            stickerImage.draw(in: CGRect(x: x, y: y, width: scaledW, height: scaledH))
+        }
+
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest.creationRequestForAsset(from: composited)
+            }
+            showSaveSuccess = true
+        } catch {
+            showSaveError = true
+        }
     }
 
     private func infoCard(icon: String, title: String, value: String, color: Color = .green) -> some View {
